@@ -211,19 +211,32 @@ function changePassword(newPassword) {
   return { status: 'success', message: 'Password changed. Sign in again.' };
 }
 
+function validateNoticeCells_(record) {
+  record.forEach(function(value,index) {
+    if (String(value == null ? '' : value).length > 50000) {
+      throw Error(index === 6 ? 'الصورة تتجاوز حد التخزين. أعد إرفاقها بعد الضغط.' : 'أحد حقول الملاحظة يتجاوز حد التخزين.');
+    }
+  });
+}
 function saveNotices(noticesJson) {
   const notices = JSON.parse(noticesJson || '[]');
   if (!Array.isArray(notices) || notices.length > 500) throw new Error('Invalid notices list');
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('notices');
   if (!sheet) throw new Error('Notices sheet is missing');
   const last = sheet.getLastRow();
-  if (last > 1) sheet.deleteRows(2, last - 1);
-  if (notices.length) {
-    const rows = notices.map(function(n) {
-      return [n.id, n.type, n.cls, n.title, n.det || '', n.date || '', n.img || ''];
-    });
+  const rows = notices.map(function(n) {
+    return [n.id, n.type, n.cls, n.title, n.det || '', n.date || '', n.img || ''];
+  });
+  // Validate the complete batch before changing any existing notice.
+  rows.forEach(validateNoticeCells_);
+  if (rows.length) {
+    const needed = rows.length + 1;
+    const capacity = sheet.getMaxRows();
+    if (needed > capacity) sheet.insertRowsAfter(capacity, needed - capacity);
     sheet.getRange(2, 1, rows.length, 7).setValues(rows);
   }
+  // Clear obsolete records only after the new batch has succeeded.
+  if (last > rows.length + 1) sheet.getRange(rows.length + 2, 1, last - rows.length - 1, 7).clearContent();
   const maxId = notices.length ? Math.max.apply(null, notices.map(function(n) {
     return Number(n.id) || 0;
   })) : 100;
@@ -410,6 +423,7 @@ function saveNoticeItem_(raw) {
   // Plain text titles/details, including text that begins with spreadsheet formula syntax.
   const safeText=function(s){return /^[=+\-@]/.test(s)?"'"+s:s;};
   const record=[id,type,cls,safeText(title),safeText(det),date,image];
+  validateNoticeCells_(record); // قبل إدراج أي صف أو تعديل سجل قائم
   if(index>0)sheet.getRange(index+1,1,1,7).setValues([record]);
   else {
     sheet.insertRowBefore(2);
