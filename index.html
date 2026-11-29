@@ -930,6 +930,41 @@ body.announcement-open{overflow:hidden}
 .announcement-dismiss:hover{background:var(--teal)}
 @media(max-width:520px){.announcement-modal{padding:10px}.announcement-dialog{max-height:88vh;border-radius:17px}.announcement-head{padding:12px 14px}.announcement-intro{padding-inline:14px}.announcement-list{padding:12px 14px}.announcement-footer{padding:0 14px 14px}.announcement-title{font-size:1rem}}
 
+
+/* المحبرة — بطاقة الاختبار القصير الثاني، ديسمبر ٢٠٢٦ */
+#mhShortExams {margin-block:12px 18px;border:1px solid #cfdfd7;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px #145b5010;color:#183c36}
+#mhShortExams .mhex-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px;background:#edf5f1;border-bottom:1px solid #dbe8e1}
+#mhShortExams .mhex-title{display:flex;align-items:center;gap:10px;min-width:0}
+#mhShortExams .mhex-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;background:#176b5b;flex:none}
+#mhShortExams h2{font-size:clamp(1rem,2vw,1.19rem);font-weight:800;line-height:1.55;margin:0}
+#mhShortExams .mhex-kicker,#mhShortExams .mhex-source{font-size:.79rem;color:#45685d;font-weight:600}
+#mhShortExams .mhex-body{padding:16px 18px}
+#mhShortExams .mhex-next{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#mhShortExams .mhex-label{color:#537166;font-size:.8rem;display:block;font-weight:700}
+#mhShortExams .mhex-subject{font-size:clamp(1.2rem,3vw,1.6rem);font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+#mhShortExams .mhex-date{font-size:.92rem;color:#45685d}
+#mhShortExams .mhex-count{min-width:105px;text-align:center;padding:10px 12px;border-radius:13px;background:#fff4db;color:#765016;font-weight:800;font-size:.9rem;border:1px solid #f1d99a}
+#mhShortExams .mhex-count[data-today=true]{background:#dcefe5;border-color:#9bc9b0;color:#1d6840}
+#mhShortExams .mhex-progress{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#45685d;font-size:.8rem;font-weight:700}
+#mhShortExams progress{flex:1;min-width:70px;height:9px;accent-color:#176b5b;border:0;border-radius:10px;overflow:hidden}
+#mhShortExams details{border-top:1px solid #dbe8e1;margin-top:12px}
+#mhShortExams summary{list-style:none;cursor:pointer;padding:12px 0 2px;min-height:44px;color:#176b5b;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#mhShortExams summary::-webkit-details-marker{display:none}
+#mhShortExams summary::after{content:'⌄';font-family:Arial,sans-serif;font-size:1.2rem}
+#mhShortExams details[open] summary::after{content:'⌃'}
+#mhShortExams summary:focus-visible{outline:3px solid #c8913a;outline-offset:3px;border-radius:6px}
+#mhShortExams .mhex-list{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+#mhShortExams .mhex-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.6fr);gap:10px;align-items:center;border:1px solid #e0e9e3;background:#f8fbf9;border-radius:10px;padding:9px 11px;font-size:.9rem}
+#mhShortExams .mhex-row[data-state=next],#mhShortExams .mhex-row[data-state=today]{border-color:#91b8a6;background:#eaf5ee}
+#mhShortExams .mhex-row[data-state=past]{background:#f5f6f5;color:#5c7269}
+#mhShortExams .mhex-material{font-weight:800}
+#mhShortExams .mhex-day{color:#45685d;font-size:.82rem}
+#mhShortExams .mhex-status{font-size:.77rem;font-weight:700;text-align:center;color:#356755;overflow-wrap:anywhere}
+#mhShortExams .mhex-row[data-state=past] .mhex-status{color:#5c7269}
+#mhShortExams .mhex-source{border-top:1px solid #e0e9e3;padding-top:8px}
+@media(max-width:520px){#mhShortExams{margin-block:8px 12px;border-radius:14px}#mhShortExams .mhex-head,#mhShortExams .mhex-body{padding:12px}#mhShortExams .mhex-icon{width:34px;height:34px}#mhShortExams .mhex-count{min-width:85px;padding:7px 8px;font-size:.82rem}#mhShortExams .mhex-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}#mhShortExams .mhex-day{grid-column:1;grid-row:2}#mhShortExams .mhex-status{grid-column:2;grid-row:1/3}#mhShortExams .mhex-source{font-size:.74rem}}
+@media(max-width:330px){#mhShortExams .mhex-next{grid-template-columns:1fr}#mhShortExams .mhex-count{justify-self:start}}
+
 </style>
 
 <link rel="stylesheet" href="identity.css?v=20261127g">
@@ -978,6 +1013,27 @@ body.announcement-open{overflow:hidden}
       <div class="ticker-window"><div class="ticker-track" id="tickerTrack"></div></div>
       <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="إيقاف حركة الشريط" aria-pressed="false" title="إيقاف الحركة"><i class="fa fa-pause"></i></button>
     </div>
+<section id="mhShortExams" aria-labelledby="mhexTitle">
+  <div class="mhex-head">
+    <div class="mhex-title"><span class="mhex-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg></span><div><h2 id="mhexTitle">الاختبار القصير الثاني</h2><div class="mhex-kicker">الفصل الدراسي الأول • الصف الخامس</div></div></div>
+    <span class="mhex-kicker">ديسمبر ٢٠٢٦</span>
+  </div>
+  <div class="mhex-body">
+    <div id="mhexLive" hidden>
+      <div class="mhex-next"><div><span class="mhex-label" id="mhexLabel">الاختبار الأقرب</span><div class="mhex-subject" id="mhexSubject"></div><div class="mhex-date" id="mhexDate"></div></div><div class="mhex-count" id="mhexCount"></div></div>
+      <div class="mhex-progress"><progress id="mhexProgress" max="6" value="0" aria-label="المواعيد التي مضت"></progress><span id="mhexProgressText"></span></div>
+    </div>
+    <details id="mhexDetails" open><summary>عرض جدول الاختبارات الكامل</summary>
+      <ol class="mhex-list"><li class="mhex-row" data-exam-date="2026-12-01"><span class="mhex-material">التربية الإسلامية</span><time class="mhex-day" datetime="2026-12-01">الثلاثاء • ١ ديسمبر</time><span class="mhex-status"></span></li>
+      <li class="mhex-row" data-exam-date="2026-12-03"><span class="mhex-material">الرياضيات</span><time class="mhex-day" datetime="2026-12-03">الخميس • ٣ ديسمبر</time><span class="mhex-status"></span></li>
+      <li class="mhex-row" data-exam-date="2026-12-06"><span class="mhex-material">العلوم العامة</span><time class="mhex-day" datetime="2026-12-06">الأحد • ٦ ديسمبر</time><span class="mhex-status"></span></li>
+      <li class="mhex-row" data-exam-date="2026-12-08"><span class="mhex-material">اللغة العربية</span><time class="mhex-day" datetime="2026-12-08">الثلاثاء • ٨ ديسمبر</time><span class="mhex-status"></span></li>
+      <li class="mhex-row" data-exam-date="2026-12-10"><span class="mhex-material">اللغة الإنجليزية</span><time class="mhex-day" datetime="2026-12-10">الخميس • ١٠ ديسمبر</time><span class="mhex-status"></span></li>
+      <li class="mhex-row" data-exam-date="2026-12-14"><span class="mhex-material">الدراسات الاجتماعية</span><time class="mhex-day" datetime="2026-12-14">الاثنين • ١٤ ديسمبر</time><span class="mhex-status"></span></li></ol>
+      <p class="mhex-source">المصدر: جدول مدرسة سعد بن معاذ للتعليم الأساسي، العام الدراسي ٢٠٢٦/٢٠٢٧م. التواريخ بتوقيت سلطنة عُمان.</p>
+    </details>
+  </div>
+</section>
     <div class="feed-card" id="noticesBlock">
       <div class="card-header">
         <div class="card-title">
@@ -1275,6 +1331,60 @@ let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||docum
     window.scrollTo({top:0,left:0,behavior:reduced?'instant':'smooth'});
   });
   update();
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const root=document.getElementById('mhShortExams');
+  if(!root)return;
+  const get=id=>document.getElementById(id);
+  const rows=[...root.querySelectorAll('[data-exam-date]')];
+  const dayNumber=value=>Date.parse(value+'T00:00:00Z')/86400000;
+  const omanKey=now=>{
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+    const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+    return p.year+'-'+p.month+'-'+p.day;
+  };
+  const number=n=>n.toLocaleString('ar-OM-u-nu-arab');
+  const remaining=d=>d===0?'اليوم':d===1?'غدًا':d===2?'متبقٍّ يومان':d<=10?'متبقٍّ '+number(d)+' أيام':'متبقٍّ '+number(d)+' يومًا';
+  let lastKey='';
+  function render(now=new Date()){
+    const key=omanKey(now);
+    if(key===lastKey)return;
+    lastKey=key;
+    const today=dayNumber(key);
+    const pending=rows.filter(row=>dayNumber(row.dataset.examDate)>=today);
+    const next=pending[0]||null;
+    rows.forEach(row=>{
+      const days=dayNumber(row.dataset.examDate)-today;
+      const state=days<0?'past':days===0?'today':row===next?'next':'future';
+      row.dataset.state=state;
+      row.querySelector('.mhex-status').textContent=state==='past'?'مضى الموعد':state==='today'?'اليوم':state==='next'?'الأقرب':'قادم';
+    });
+    const passed=rows.length-pending.length;
+    get('mhexProgress').value=passed;
+    get('mhexProgressText').textContent='مضى '+number(passed)+' من '+number(rows.length)+' مواعيد';
+    get('mhexCount').dataset.today=String(Boolean(next&&next.dataset.examDate===key));
+    if(next){
+      const days=dayNumber(next.dataset.examDate)-today;
+      get('mhexLabel').textContent=days===0?'اختبار اليوم':'الاختبار الأقرب';
+      get('mhexSubject').textContent=next.querySelector('.mhex-material').textContent;
+      get('mhexDate').textContent=next.querySelector('time').textContent;
+      get('mhexCount').textContent=remaining(days);
+    }else{
+      get('mhexLabel').textContent='انتهت فترة الاختبارات القصيرة';
+      get('mhexSubject').textContent='أحسنتم! واصلوا التقدم';
+      get('mhexDate').textContent='آخر موعد: ١٤ ديسمبر ٢٠٢٦';
+      get('mhexCount').textContent='انتهت المواعيد';
+    }
+  }
+  render();
+  get('mhexDetails').open=false;
+  get('mhexLive').hidden=false;
+  setInterval(()=>render(),60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+  window.addEventListener('pageshow',()=>render());
 })();
 </script>
 </body>
