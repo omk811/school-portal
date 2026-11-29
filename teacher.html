@@ -569,7 +569,8 @@ a { text-decoration: none; color: inherit; }
     <div class="m-field">
       <label class="m-label">إرفاق صورة (اختياري)</label>
       <input class="m-input" type="file" accept="image/*" id="m-img" onchange="handleImg(event)">
-      <img class="preview-img" id="previewImg" alt="معاينة">
+      <img class="preview-img" id="previewImg" alt="معاينة الصورة المرفقة">
+      <p id="mhImageStatus" role="status" aria-live="polite" style="font-size:13px;line-height:1.7;margin-top:6px;color:var(--slate)">تُجهّز الصورة تلقائيًا لتناسب التخزين.</p>
     </div>
     <div class="mh-meta-fields">
       <label for="m-publish">موعد النشر (توقيت عُمان)</label><input class="m-input" type="datetime-local" id="m-publish"><small id="mhPublishHint">اتركه فارغًا للنشر الآن.</small>
@@ -596,6 +597,8 @@ const BANNER_MARKER = '[[MIHBARA_FEATURED_BANNER]]';
 const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 
 let appData = null, selectedClass = 'all', noticeFilter = 'all', imgBase64 = '', editingNoticeId=null, noticeSaving=false;
+const NOTICE_IMAGE_LIMIT=47500; // هامش آمن دون حد خلية Sheets (50000 محرفًا)
+let imageRequest=0,imagePending=false,imageFailed=false;
 
 function toast(msg, type='ok') {
   const el = document.getElementById('toast');
@@ -660,6 +663,13 @@ function toggleEye() {
 }
 
 async function apiPost(action, params={}, token){
+  if(action==='saveNotices'||action==='saveNoticeItem'){
+    const parsed=typeof params.data==='string'?JSON.parse(params.data):params.data;
+    const list=Array.isArray(parsed)?parsed:[parsed];
+    for(const n of list){if(!n)continue;for(const field of ['title','det','img']){
+      if(String(n[field]??'').length>50000)throw Error(field==='img'?'الصورة تتجاوز سعة التخزين. أعد إرفاقها بعد ضغطها.':'النص طويل جدًا؛ اختصره قبل الحفظ.');
+    }}
+  }
   const authToken=token===undefined?(sessionStorage.getItem(TOKEN_KEY)||''):token;
   const body=new URLSearchParams({action});
   Object.entries(params).forEach(([key,value])=>body.set(key,typeof value==='object'?JSON.stringify(value):String(value)));
@@ -926,8 +936,23 @@ function noticeMetaBadges(n){
  if(m.due)items.push((MihbaraMeta.eventNames[m.event]||'موعد')+' · '+MihbaraMeta.dateLabel(m.due));
  return items.length?'<div class="mh-notice-meta">'+items.map(s=>'<span>'+escHtml(s)+'</span>').join('')+'</div>':'';
 }
-function removeNoticeImage(){imgBase64='';document.getElementById('m-img').value='';document.getElementById('previewImg').className='preview-img';document.getElementById('previewImg').removeAttribute('src');document.getElementById('mhRemoveImg').hidden=true;}
+function setNoticeImageState(message='',error=false){
+  const el=document.getElementById('mhImageStatus');
+  el.textContent=message||'تُجهّز الصورة تلقائيًا لتناسب التخزين.';
+  el.style.color=error?'#a52121':'var(--slate)';
+  document.getElementById('mSaveBtn').disabled=noticeSaving||imagePending||imageFailed;
+}
+function removeNoticeImage(){
+  if(noticeSaving)return;
+  imageRequest++;imagePending=false;imageFailed=false;imgBase64='';
+  document.getElementById('m-img').value='';
+  const p=document.getElementById('previewImg');
+  p.className='preview-img';p.removeAttribute('src');
+  document.getElementById('mhRemoveImg').hidden=true;
+  setNoticeImageState();
+}
 function openModal(id=null) {
+  if(noticeSaving)return;
   const n=id===null?null:(appData?.notices||[]).find(x=>String(x.id)===String(id));
   if(id!==null&&!n){toast('تعذر العثور على المنشور','warn');return;}
   editingNoticeId=n?n.id:null;
@@ -940,35 +965,69 @@ function openModal(id=null) {
   get('mhPublishHint').textContent=get('m-publish').disabled?'يتطلب تفعيل الجدولة تحديث خادم المحبرة.':'اتركه فارغًا للنشر الآن.';
   get('m-pin').value=m.pin>Date.now()?MihbaraMeta.toInput(m.pin):'';
   get('m-due').value=m.due;get('m-event').value=m.event||'homework';
-  removeNoticeImage();if(n?.img){imgBase64=n.img;get('previewImg').src=n.img;get('previewImg').className='preview-img show';get('mhRemoveImg').hidden=false;}
+  removeNoticeImage();if(n?.img){imgBase64=n.img;get('previewImg').src=n.img;get('previewImg').className='preview-img show';get('mhRemoveImg').hidden=false;setNoticeImageState('الصورة الحالية مرفقة. يمكنك استبدالها أو إزالتها.');}
   get('modalOverlay').classList.add('open');
 }
 function editNotice(id){openModal(id);}
-function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModal(force=false) { if(noticeSaving&&!force)return;imageRequest++;imagePending=false;imageFailed=false; document.getElementById('modalOverlay').classList.remove('open'); }
 function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
-function handleImg(e) {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX = 600; let w = img.width, h = img.height;
-      if (w > MAX) { h = Math.round(h*MAX/w); w = MAX; }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      imgBase64 = canvas.toDataURL('image/jpeg', 0.6);
-      const p = document.getElementById('previewImg');
-      p.src = imgBase64; p.className = 'preview-img show'; document.getElementById('mhRemoveImg').hidden=false;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
+// نختار أعلى جودة ممكنة ضمن حد طول النص، بما فيه بادئة data URL.
+function compressNoticeImage(img,canvas=document.createElement('canvas')){
+  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  if(!iw||!ih)throw Error('تعذّر قراءة أبعاد الصورة');
+  const ratio=Math.min(1,1280/Math.max(iw,ih));
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx)throw Error('المتصفح لا يدعم تجهيز الصور');
+  const webp=canvas.toDataURL('image/webp',0.7).startsWith('data:image/webp;');
+  const formats=webp?['image/webp','image/jpeg']:['image/jpeg'];
+  const qualities=[0.88,0.78,0.68,0.58,0.48,0.38,0.28];
+  for(let factor=ratio;factor>0;factor*=0.82){
+    const w=Math.max(1,Math.round(iw*factor)),h=Math.max(1,Math.round(ih*factor));
+    canvas.width=w;canvas.height=h;
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+    for(const q of qualities){
+      for(const mime of formats){
+        const encoded=canvas.toDataURL(mime,q);
+        if(encoded.startsWith('data:'+mime+';base64,')&&encoded.length<=NOTICE_IMAGE_LIMIT)return encoded;
+      }
+    }
+    if(Math.max(w,h)<=120)break;
+  }
+  throw Error('تعذّر ضغط الصورة ضمن الحد الآمن. اختر صورة أخرى أو قصّها.');
+}
+async function handleImg(e) {
+  const file=e.target.files?.[0];
+  if(!file||noticeSaving)return;
+  const request=++imageRequest;
+  const get=id=>document.getElementById(id);
+  imagePending=true;imageFailed=false;
+  get('mhRemoveImg').hidden=false;
+  setNoticeImageState('جارٍ تجهيز الصورة… يرجى الانتظار.');
+  let url='';
+  try{
+    if(file.type&&!file.type.startsWith('image/'))throw Error('اختر ملف صورة صالحًا.');
+    if(file.size>25*1024*1024)throw Error('الصورة أكبر من ٢٥ ميغابايت؛ اختر صورة أصغر.');
+    url=URL.createObjectURL(file);
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('تعذّر قراءة الصورة. جرّب PNG أو JPEG أو WebP.'));img.src=url;});
+    if(request!==imageRequest)return;
+    const encoded=compressNoticeImage(img);
+    if(request!==imageRequest)return;
+    imgBase64=encoded;imagePending=false;
+    const p=get('previewImg');p.src=imgBase64;p.className='preview-img show';
+    setNoticeImageState('✓ الصورة جاهزة للحفظ، وتم التحقق من حجمها.');
+  }catch(error){
+    if(request!==imageRequest)return;
+    imagePending=false;imageFailed=true;
+    setNoticeImageState((error.message||'تعذّر تجهيز الصورة')+' اختر صورة أخرى أو أزل المرفق قبل الحفظ.',true);
+  }finally{if(url)URL.revokeObjectURL(url);}
 }
 
 async function saveNotice() {
   if(noticeSaving||!appData)return;
+  if(imagePending||imageFailed){toast('انتظر تجهيز الصورة أو اختر صورة أخرى','warn');return;}
+  if(imgBase64.length>50000){setNoticeImageState('الصورة الحالية كبيرة جدًا. أعد إرفاقها أو أزلها.',true);return;}
   const get=id=>document.getElementById(id),title=get('m-title').value.trim();
   if(!title){toast('⚠️ أدخل عنوان الملاحظة','warn');return;}
   const now=Date.now(),publish=MihbaraMeta.timestamp(get('m-publish').value),pin=MihbaraMeta.timestamp(get('m-pin').value),due=get('m-due').value,event=get('m-event').value;
@@ -977,10 +1036,11 @@ async function saveNotice() {
   const metadata=MihbaraMeta.marker({publish,pin,due,event:due?event:''});
   const content=MihbaraMeta.strip(get('m-det').value.trim()).split(BANNER_MARKER).join('').split(TICKER_ONLY_MARKER).join('').replace(/\[\[MIHBARA_REACTIONS:[^\]]*\]\]/g,'');
   const item={id:editingNoticeId,type:get('m-type').value,cls:get('m-class').value,title:protectNoticeTitle(title),det:[content,metadata].filter(Boolean).join('\n'),img:imgBase64||''};
-  const btn=get('mSaveBtn');noticeSaving=true;btn.disabled=true;btn.textContent='جارٍ الحفظ…';
+  const btn=get('mSaveBtn');noticeSaving=true;btn.disabled=true;get('m-img').disabled=true;get('mhRemoveImg').disabled=true;btn.textContent='جارٍ الحفظ…';
+  let savedId=null;
   try{
     if(Number(appData.noticeFeatures)>=2){
-      await apiPost('saveNoticeItem',{data:JSON.stringify(item)});
+      const result=await apiPost('saveNoticeItem',{data:JSON.stringify(item)});savedId=result.id??editingNoticeId;
     }else{
       // التوافق مع الخادم السابق: قراءة أحدث السجل قبل حفظ القائمة، والحفاظ على التفاعلات والمعرّفات والوسوم.
       const latest=await fetchData(),notices=latest.notices||[];
@@ -990,12 +1050,21 @@ async function saveNotice() {
       const raw=String(original?.det||''),flags=[hasBannerMarker(original)?BANNER_MARKER:'',hasTickerOnlyMarker(original)?TICKER_ONLY_MARKER:'',raw.match(/\[\[MIHBARA_REACTIONS:[^\]]*\]\]/)?.[0]||''];
       const n={...item,id:original?.id??Math.max(Number(latest.nId)||100,...notices.map(x=>Number(x.id)||0))+1,date:original?.date||new Date().toISOString(),det:[item.det,...flags].filter(Boolean).join('\n')};
       const updated=original?notices.map(x=>String(x.id)===String(original.id)?n:x):[n,...notices];
-      await apiPost('saveNotices',{data:JSON.stringify(updated)});
+      await apiPost('saveNotices',{data:JSON.stringify(updated)});savedId=n.id;
     }
-    closeModal();toast(publish?'✅ تم حفظ موعد النشر':editingNoticeId!==null?'✅ تم تعديل المنشور':'✅ تم نشر الملاحظة');
-    try{appData=await fetchData();saveCache(appData);render();}catch{toast('تم الحفظ، لكن تعذر تحديث القائمة. اضغط تحديث.','warn');}
+    const success=publish?'✅ تم حفظ موعد النشر':editingNoticeId!==null?'✅ تم تعديل المنشور':'✅ تم نشر الملاحظة';
+    try{
+      const latest=await fetchData();appData=latest;saveCache(appData);render();
+      const saved=savedId==null?null:(latest.notices||[]).find(n=>String(n.id)===String(savedId));
+      if(saved&&String(saved.img||'')!==item.img){
+        editingNoticeId=saved.id;get('mhModalTitle').textContent='تعديل المنشور — استكمال إرفاق الصورة';
+        setNoticeImageState('حُفظ النص لكن لم تتأكد الصورة. بقيت الصورة في النموذج؛ أعد الحفظ لتعديل المنشور نفسه.',true);
+        toast('⚠️ لم تتأكد الصورة بعد؛ بقيت بياناتك محفوظة في النموذج.','warn');return;
+      }
+      closeModal(true);if(saved||!item.img)toast(success);else toast('تم الحفظ، لكن تعذر التحقق من الصورة في القائمة. حدّث البيانات.','warn');
+    }catch{closeModal(true);toast('أكد الخادم الحفظ، لكن تعذر تحديث القائمة. اضغط تحديث.','warn');}
   }catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذر تأكيد الحفظ: '+(error.message||''),'warn');}
-  finally{noticeSaving=false;btn.disabled=false;btn.innerHTML='<i class="fa fa-check-circle"></i> حفظ ونشر الملاحظة';}
+  finally{noticeSaving=false;btn.disabled=imagePending||imageFailed;get('m-img').disabled=false;get('mhRemoveImg').disabled=false;btn.innerHTML='<i class="fa fa-check-circle"></i> حفظ ونشر الملاحظة';}
 }
 
 async function deleteNotice(id) {
