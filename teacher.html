@@ -237,6 +237,16 @@ a { text-decoration: none; color: inherit; }
 .del-btn:hover { background: var(--red); border-color: var(--red); color: white; }
 
 .comment-admin { border-top:3px solid var(--gold); }
+.comment-admin[hidden],.notice-comments[hidden] { display:none!important; }
+.notice-comments { margin-top:15px; padding-top:14px; border-top:1px solid var(--border); }
+.notice-comments-head { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:var(--navy);font-size:14px;font-weight:800; }
+.notice-comments-head .comment-count { border-radius:20px;padding:3px 9px;background:#e6f1eb;color:#145b50;font-size:12px; }
+.notice-comments-head .comment-unanswered { border-radius:20px;padding:3px 9px;background:#fff3db;color:#80521a;font-size:12px; }
+.notice-comments .comment-admin-item { background:#fff;border-right-color:#398573;padding:13px; }
+.notice-comments .comment-admin-item,.comment-admin-item { min-width:0; }
+.comment-reply-box textarea { min-width:0;width:100%; }
+.comment-reply-box button,.comment-link-form button { min-height:44px; }
+@media(max-width:520px){.notice-comments .comment-admin-item{padding:10px}.notice-comments-head{font-size:13px}.comment-reply-box textarea{font-size:16px}}
 .comment-admin-item { padding:16px; margin-bottom:12px; border:1px solid var(--border); border-right:4px solid var(--blue-mid); border-radius:12px; background:#f8fafc; }
 .comment-admin-item:last-child { margin-bottom:0; }
 .comment-admin-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; color:var(--slate); font-size:12px; }
@@ -253,7 +263,7 @@ a { text-decoration: none; color: inherit; }
 .comment-link-form select { flex:1; min-width:0; padding:9px; border:1px solid var(--border); border-radius:8px; font:inherit; }
 .comment-link-form button { padding:9px 12px; border-radius:8px; background:#0c665c; color:white; font-weight:700; }
 @media(max-width:520px){.comment-link-form{flex-direction:column}.comment-link-form button{width:100%}}
-@media(max-width:520px){.comment-reply-box{flex-direction:column;align-items:stretch}.comment-reply-box button{width:100%}}
+@media(max-width:520px){.comment-reply-box{flex-direction:column;align-items:stretch}.comment-reply-box button{width:100%}.comment-reply-box textarea{font-size:16px}}
 
 
 /* ── Sidebar ── */
@@ -389,7 +399,7 @@ a { text-decoration: none; color: inherit; }
 
   <main class="main">
 
-    <nav class="mh-jump" aria-label="التنقل السريع"><a href="#mihSchedule" onclick="window.MihbaraSchedule?.open()">الجدول الدراسي</a><a href="calendar.html" target="_blank" rel="noopener noreferrer">تقويم المهام</a><a href="#mhJumpBanner">الإعلانات</a><a href="#mhJumpNotices">الملاحظات</a><a href="#mhJumpComments">التعليقات</a><a href="#mhJumpSettings">الإعدادات</a></nav>
+    <nav class="mh-jump" aria-label="التنقل السريع"><a href="#mihSchedule" onclick="window.MihbaraSchedule?.open()">الجدول الدراسي</a><a href="calendar.html" target="_blank" rel="noopener noreferrer">تقويم المهام</a><a href="#mhJumpBanner">الإعلانات</a><a href="#mhJumpNotices" onclick="setFilter('all')">الملاحظات</a><a href="#mhJumpNotices" onclick="setFilter('comments')">التعليقات</a><a href="#mhJumpSettings">الإعدادات</a></nav>
     <section id="mihSchedule" class="mh-schedule" data-mode="teacher" aria-labelledby="mhTitle">
   <div class="mh-heading"><div><h2 id="mhTitle">الحصة المجدولة الآن والجدول الدراسي</h2></div><div class="mh-clockbox"><time id="mhClock" dir="rtl">--:--</time><small id="mhDate">توقيت عُمان</small></div></div>
   <div id="mhPhase" class="mh-phase" aria-live="polite">جاري تحديد التوقيت…</div>
@@ -475,15 +485,16 @@ a { text-decoration: none; color: inherit; }
               <button class="filter-btn" data-flt="activity" onclick="setFilter('activity')">🎯 أنشطة</button>
               <button class="filter-btn" data-flt="alert" onclick="setFilter('alert')">🔔 تنبيهات</button>
               <button class="filter-btn" data-flt="announcement" onclick="setFilter('announcement')">📣 إعلانات</button>
+              <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button>
             </div>
             <div id="noticesList"></div>
           </div>
         </div>
-        <div class="card comment-admin" id="mhJumpComments">
+        <div class="card comment-admin" id="mhJumpComments" hidden>
           <div class="card-head">
             <div class="card-title">
               <div class="card-icon slate"><i class="fa fa-comments"></i></div>
-              تعليقات أولياء الأمور على الموضوعات
+              تعليقات سابقة غير مرتبطة بمنشور
             </div>
             <span class="badge badge-class" id="commentsCount">0 تعليق</span>
           </div>
@@ -599,6 +610,7 @@ const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 let appData = null, selectedClass = 'all', noticeFilter = 'all', imgBase64 = '', editingNoticeId=null, noticeSaving=false;
 const NOTICE_IMAGE_LIMIT=47500; // هامش آمن دون حد خلية Sheets (50000 محرفًا)
 let imageRequest=0,imagePending=false,imageFailed=false;
+const commentDrafts=new Map(),commentPending=new Set();
 
 function toast(msg, type='ok') {
   const el = document.getElementById('toast');
@@ -710,7 +722,7 @@ function handleLogout() {
   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(STORE_KEY);
   document.getElementById('appShell').classList.remove('show');
   document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('pwdInput').value='';appData=null;
+  document.getElementById('pwdInput').value='';appData=null;commentDrafts.clear();commentPending.clear();
 }
 
 // ── Data ──
@@ -743,9 +755,10 @@ function setFilter(flt) {
 }
 function getFiltered() {
   if (!appData) return [];
+  const commented=noticeFilter==='comments'?new Set(visibleParentComments().map(commentNoticeId)):null;
   return (appData.notices || []).filter(n =>
     (selectedClass === 'all' || n.cls === 'all' || n.cls === selectedClass) &&
-    (noticeFilter  === 'all' || n.type === noticeFilter)
+    (noticeFilter === 'all' || (commented ? commented.has(String(n.id)) : n.type === noticeFilter))
   );
 }
 
@@ -761,7 +774,6 @@ function render() {
   });
   renderBannerSettings();
   renderNotices();
-  renderComments();
   renderClassSummary();
 }
 
@@ -769,7 +781,8 @@ function renderNotices() {
   const el = document.getElementById('noticesList');
   const list = MihbaraMeta.order(getFiltered());
   if (!list.length) {
-    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>لا توجد ملاحظات في هذا القسم</p></div>`;
+    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>${noticeFilter==='comments'?'لا توجد منشورات عليها تعليقات لهذه الشعبة':'لا توجد ملاحظات في هذا القسم'}</p></div>`;
+    renderComments();
     return;
   }
   el.innerHTML = list.map((n, i) => `
@@ -788,7 +801,9 @@ function renderNotices() {
       ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',v=>makeLinks(escHtml(v)))}
       ${n.img ? `<img class="notice-img" src="${n.img}" loading="lazy">` : ''}
       ${renderNoticeReactions(n)}
+      <section class="notice-comments" data-notice-comments="${escHtml(String(n.id))}" aria-label="تعليقات أولياء الأمور" hidden></section>
     </div>`).join('');
+  renderComments();
 }
 
 function renderBannerSettings(){
@@ -865,59 +880,99 @@ async function createTickerAnnouncement(){
   }finally{btn.disabled=false;btn.innerHTML='<i class="fa fa-paper-plane"></i> نشر الإعلان في الشريط';}
 }
 
-function renderComments() {
-  const el = document.getElementById('commentsList');
-  const all = appData?.queries || [];
-  const list = all.filter(q => selectedClass === 'all' || q.cls === selectedClass).sort((a,b) => Number(b.id)-Number(a.id));
-  document.getElementById('commentsCount').textContent = `${list.length} تعليق`;
-  if (!list.length) { el.innerHTML = '<div class="list-empty"><i class="fa fa-comments"></i><p>لا توجد تعليقات لهذه الشعبة حتى الآن</p></div>'; return; }
-  el.innerHTML = list.map(q => `<article class="comment-admin-item">
+
+function commentNoticeId(q){
+  const explicit=String(q.noticeId??'').trim();
+  if(/^\d+$/.test(explicit))return explicit;
+  return String(q.student||'').match(/^@post:(\d+)$/)?.[1]||'';
+}
+function visibleParentComments(){
+  return (appData?.queries||[]).filter(q=>selectedClass==='all'||q.cls==='all'||q.cls===selectedClass)
+    .slice().sort((a,b)=>Number(b.id)-Number(a.id));
+}
+function rememberCommentDraft(id,value){commentDrafts.set(String(id),value);}
+function renderParentComment(q,unlinked=false){
+  const id=Number(q.id),key=String(id),pending=commentPending.has(key);
+  const draft=commentDrafts.has(key)?commentDrafts.get(key):q.reply||'';
+  const options=unlinked?(appData?.notices||[]).map(n=>'<option value="'+Number(n.id)+'">'+escHtml(displayNoticeTitle(n.title)||'موضوع')+'</option>').join(''):'';
+  return `<article class="comment-admin-item" data-comment-id="${id}">
     <div class="comment-admin-meta"><strong>${escHtml(q.name || 'ولي أمر')}</strong><span>${escHtml(CLASS_NAMES[q.cls] || q.cls || '')} · ${escHtml(formatCommentDate(q.date))}</span></div>
-    <div class="comment-topic">حول: ${escHtml(displayNoticeTitle(q.noticeTitle) || 'تعليق سابق غير مرتبط بموضوع')}</div>
-    ${q.noticeId ? '' : `<form class="comment-link-form" onsubmit="linkCommentToNotice(event,${Number(q.id)})"><select required aria-label="اختر الموضوع"><option value="">اربط التعليق بموضوع</option>${(appData.notices||[]).map(n=>`<option value="${Number(n.id)}">${escHtml(n.title||'موضوع')}</option>`).join('')}</select><button type="submit">ربط التعليق</button></form>`}
+    ${unlinked?`<div class="comment-topic">حول: ${escHtml(displayNoticeTitle(q.noticeTitle) || 'تعليق قديم أو منشور غير متاح')}</div><form class="comment-link-form" onsubmit="linkCommentToNotice(event,${id})"><select required aria-label="اختر الموضوع" ${pending?'disabled':''}><option value="">اربط التعليق بموضوع</option>${options}</select><button type="submit" ${pending?'disabled':''}>ربط التعليق</button></form>`:''}
     <div class="comment-admin-text">${makeLinks(escHtml(q.msg || ''))}</div>
-    ${q.reply ? `<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(escHtml(q.reply))}</div>` : ''}
-    <form class="comment-reply-box" onsubmit="sendCommentReply(event,${Number(q.id)})">
-      <textarea maxlength="500" aria-label="رد الأستاذ" placeholder="اكتب ردك ليظهر أسفل التعليق">${escHtml(q.reply || '')}</textarea>
-      <button type="submit"><i class="fa fa-reply"></i> ${q.reply ? 'تحديث الرد' : 'إرسال الرد'}</button>
-      <button type="button" class="comment-delete" onclick="deleteParentComment(${Number(q.id)})"><i class="fa fa-trash"></i> حذف</button>
+    ${q.reply?`<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(escHtml(q.reply))}</div>`:''}
+    <form class="comment-reply-box" onsubmit="sendCommentReply(event,${id})">
+      <textarea maxlength="500" aria-label="رد الأستاذ" placeholder="اكتب ردك ليظهر أسفل التعليق" oninput="rememberCommentDraft(${id},this.value)" ${pending?'disabled':''}>${escHtml(draft)}</textarea>
+      <button type="submit" ${pending?'disabled':''}><i class="fa fa-reply"></i> ${q.reply?'تحديث الرد':'إرسال الرد'}</button>
+      <button type="button" class="comment-delete" onclick="deleteParentComment(${id})" ${pending?'disabled':''}><i class="fa fa-trash"></i> حذف</button>
     </form>
-  </article>`).join('');
+  </article>`;
 }
+function renderComments(){
+  if(!appData)return;
+  const all=visibleParentComments(),known=new Set((appData.notices||[]).map(n=>String(n.id)));
+  const groups=new Map(),unlinked=[];
+  for(const q of all){
+    const id=commentNoticeId(q);
+    if(!id||!known.has(id)){unlinked.push(q);continue;}
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(q);
+  }
+  document.querySelectorAll('#noticesList [data-notice-comments]').forEach(section=>{
+    const list=groups.get(section.dataset.noticeComments)||[];
+    section.hidden=!list.length;
+    const waiting=list.filter(q=>!String(q.reply||'').trim()).length;
+    section.innerHTML=list.length?`<div class="notice-comments-head"><span><i class="fa fa-comments" aria-hidden="true"></i> تعليقات أولياء الأمور</span><span class="comment-count">${list.length} تعليق</span>${waiting?`<span class="comment-unanswered">${waiting} بانتظار الرد</span>`:''}</div>`+list.map(q=>renderParentComment(q)).join(''):'';
+  });
+  const orphanCard=document.getElementById('mhJumpComments'),orphanList=document.getElementById('commentsList');
+  orphanCard.hidden=!unlinked.length;
+  document.getElementById('commentsCount').textContent=`${unlinked.length} تعليق`;
+  orphanList.innerHTML=unlinked.map(q=>renderParentComment(q,true)).join('');
+}
+function refreshCommentLayout(){if(!appData)return;if(noticeFilter==='comments')renderNotices();else renderComments();}
 
-async function sendCommentReply(event, id) {
+async function sendCommentReply(event,id){
   event.preventDefault();
-  const form = event.currentTarget, textarea = form.querySelector('textarea'), reply = textarea.value.trim(), q = appData?.queries?.find(item => Number(item.id) === Number(id));
-  if (!q || !reply) { toast('⚠️ اكتب الرد أولاً', 'warn'); return; }
-  const oldReply = q.reply || '', oldStatus = q.status, button = form.querySelector('button[type="submit"]');
-  button.disabled = true; q.reply = reply; q.status = 'replied'; saveCache(appData);
-  try {
-    await apiPost('updateQuery',{id:String(id),status:'replied',reply});
-    renderComments(); toast('✅ ظهر ردك تحت الموضوع');
-  } catch {
-    q.reply = oldReply; q.status = oldStatus; saveCache(appData); renderComments(); toast('⚠️ تعذر حفظ الرد. حدّث البيانات وحاول مجدداً', 'warn');
-  }
+  const key=String(id),form=event.currentTarget,textarea=form.querySelector('textarea'),reply=textarea.value.trim();
+  const q=appData?.queries?.find(item=>Number(item.id)===Number(id));
+  if(commentPending.has(key))return;
+  if(!q||!reply){toast('⚠️ اكتب الرد أولاً','warn');return;}
+  commentDrafts.set(key,textarea.value);commentPending.add(key);renderComments();
+  try{
+    await apiPost('updateQuery',{id:key,status:'replied',reply});
+    const current=appData?.queries?.find(item=>Number(item.id)===Number(id));
+    if(current){current.reply=reply;current.status='replied';saveCache(appData);}
+    commentDrafts.delete(key);toast('✅ ظهر ردك تحت الموضوع');
+  }catch(error){
+    if(error.code==='AUTH_REQUIRED'){handleLogout();toast('⚠️ انتهت الجلسة. سجّل الدخول مجدداً','warn');}
+    else toast('⚠️ تعذر حفظ الرد، احتفظنا بنصه للمحاولة مجدداً','warn');
+  }finally{commentPending.delete(key);refreshCommentLayout();}
 }
-
-async function linkCommentToNotice(event,id) {
-  event.preventDefault(); const form=event.currentTarget, noticeId=form.querySelector('select').value, q=appData?.queries?.find(item=>Number(item.id)===Number(id));
-  const notice=(appData?.notices||[]).find(item=>String(item.id)===String(noticeId)); if(!q||!notice)return;
-  const oldStudent=q.student||'', oldNoticeId=q.noticeId; q.student='@post:'+noticeId; q.noticeId=String(noticeId); q.noticeTitle=notice.title||'';
-  const button=form.querySelector('button'); button.disabled=true;
-  try { await apiPost('saveQueries',{data:JSON.stringify(appData.queries)}); saveCache(appData); renderComments(); toast('✅ تم ربط التعليق بالموضوع'); }
-  catch { q.student=oldStudent; if(oldNoticeId===undefined)delete q.noticeId;else q.noticeId=oldNoticeId; delete q.noticeTitle; button.disabled=false; toast('⚠️ تعذر ربط التعليق. حاول مجدداً','warn'); }
+async function linkCommentToNotice(event,id){
+  event.preventDefault();
+  const key=String(id),noticeId=event.currentTarget.querySelector('select').value;
+  const q=appData?.queries?.find(item=>Number(item.id)===Number(id)),notice=(appData?.notices||[]).find(n=>String(n.id)===String(noticeId));
+  if(!q||!notice||commentPending.has(key))return;
+  const updated={...q,student:'@post:'+noticeId,noticeId:String(noticeId),noticeTitle:notice.title||''};
+  commentPending.add(key);renderComments();
+  try{
+    await apiPost('saveQueries',{data:JSON.stringify(appData.queries.map(item=>Number(item.id)===Number(id)?updated:item))});
+    const current=appData?.queries?.find(item=>Number(item.id)===Number(id));
+    if(current){Object.assign(current,updated);saveCache(appData);}
+    toast('✅ تم ربط التعليق بالموضوع');
+  }catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذر ربط التعليق. حاول مجدداً','warn');}
+  finally{commentPending.delete(key);if(appData)renderNotices();}
 }
-
-async function deleteParentComment(id) {
-  if (!confirm('هل تريد حذف هذا التعليق؟')) return;
-  const old = appData.queries.slice();
-  appData.queries = appData.queries.filter(q => Number(q.id) !== Number(id)); saveCache(appData); renderComments();
-  try {
-    await apiPost('deleteQuery',{id:String(id)});
-    toast('🗑 تم حذف التعليق', 'warn');
-  } catch {
-    appData.queries = old; saveCache(appData); renderComments(); toast('⚠️ تعذر حذف التعليق. حدّث البيانات وحاول مجدداً', 'warn');
-  }
+async function deleteParentComment(id){
+  const key=String(id);
+  if(commentPending.has(key)||!appData)return;
+  if(!confirm('هل تريد حذف هذا التعليق؟'))return;
+  commentPending.add(key);renderComments();
+  try{
+    await apiPost('deleteQuery',{id:key});
+    if(appData){appData.queries=(appData.queries||[]).filter(q=>Number(q.id)!==Number(id));saveCache(appData);}
+    commentDrafts.delete(key);toast('🗑 تم حذف التعليق','warn');
+  }catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذر حذف التعليق. حاول مجدداً','warn');}
+  finally{commentPending.delete(key);refreshCommentLayout();}
 }
 
 function renderClassSummary() {
