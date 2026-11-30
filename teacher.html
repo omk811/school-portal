@@ -321,6 +321,13 @@ a { text-decoration: none; color: inherit; }
   .card-body { padding: 16px; }
   .m-row { grid-template-columns: 1fr; }
 }
+
+/* الروابط في المنشورات والمعاينات */
+.notice-det a,.announcement-details a,.comment-text a,.comment-admin-text a,.comment-admin-reply a,.notice-title a,.announcement-title a{overflow-wrap:anywhere;word-break:break-word;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mh-preview-links{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px 5px;min-width:0}
+.mh-preview-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:7px 12px;border:1px solid #a3c9bc;border-radius:9px;background:#edf7f2;color:#145b50;font:inherit;font-size:.9em;font-weight:700;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+.mh-preview-link:focus-visible,.ilink:focus-visible,.text-link:focus-visible{outline:3px solid #b9802b;outline-offset:3px}
+.mh-text-preview[hidden],.mh-text-full[hidden]{display:none!important}
 </style>
 
 <link rel="stylesheet" href="identity.css?v=20261127g">
@@ -329,7 +336,7 @@ a { text-decoration: none; color: inherit; }
 <script defer src="timetable-data.js?v=20261127b"></script>
 <script defer src="schedule.js?v=20261127h"></script>
 <script src="notice-meta.js?v=2"></script>
-<script src="read-more.js?v=1"></script>
+<script src="read-more.js?v=2"></script>
 <style>#mihSchedule .mh-time,#mhPrintSheet .mh-time{direction:rtl;white-space:normal}</style>
 </head>
 <body class="mh-teacher">
@@ -622,13 +629,7 @@ function hideLoad() { document.getElementById('loadBar').style.display = 'none';
 function formatDate(d) {
   return MihbaraDate.header(d);
 }
-function makeLinks(t) {
-  if (!t) return '';
-  return t.replace(/(https?:\/\/[^\s]+|www\.[^\s]+)/gi, u => {
-    const h = u.startsWith('www') ? 'http://'+u : u;
-    return `<a href="${h}" target="_blank" rel="noopener" class="text-link">${u}</a>`;
-  });
-}
+function makeLinks(t){return MihbaraReadMore.linkify(t,'text-link');}
 function hydrateNoticeComments(d) { if(!d||!Array.isArray(d.queries)) return d; for(const q of d.queries){ if(q.noticeId!==undefined&&q.noticeId!==null) continue; const m=String(q.student||'').match(/^@post:(\d+)$/); if(m){ q.noticeId=m[1]; q.noticeTitle=(d.notices||[]).find(n=>String(n.id)===m[1])?.title||''; } } return d; }
 function formatCommentDate(value){return MihbaraDate.format(value);}
 function displayNoticeTitle(value){
@@ -795,10 +796,10 @@ function renderNotices() {
         </div>
         <span class="notice-date">${escHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</span>
       </div>
-      <div class="notice-title">${escHtml(displayNoticeTitle(n.title))}</div>
+      <div class="notice-title">${makeLinks(displayNoticeTitle(n.title))}</div>
       ${noticeMetaBadges(n)}
       <div class="mh-edit-row"><button type="button" class="mh-button" onclick="editNotice(${Number(n.id)})"><i class="fa fa-pen"></i> تعديل</button></div>
-      ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',v=>makeLinks(escHtml(v)))}
+      ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',makeLinks)}
       ${n.img ? `<img class="notice-img" src="${n.img}" loading="lazy">` : ''}
       ${renderNoticeReactions(n)}
       <section class="notice-comments" data-notice-comments="${escHtml(String(n.id))}" aria-label="تعليقات أولياء الأمور" hidden></section>
@@ -898,8 +899,8 @@ function renderParentComment(q,unlinked=false){
   return `<article class="comment-admin-item" data-comment-id="${id}">
     <div class="comment-admin-meta"><strong>${escHtml(q.name || 'ولي أمر')}</strong><span>${escHtml(CLASS_NAMES[q.cls] || q.cls || '')} · ${escHtml(formatCommentDate(q.date))}</span></div>
     ${unlinked?`<div class="comment-topic">حول: ${escHtml(displayNoticeTitle(q.noticeTitle) || 'تعليق قديم أو منشور غير متاح')}</div><form class="comment-link-form" onsubmit="linkCommentToNotice(event,${id})"><select required aria-label="اختر الموضوع" ${pending?'disabled':''}><option value="">اربط التعليق بموضوع</option>${options}</select><button type="submit" ${pending?'disabled':''}>ربط التعليق</button></form>`:''}
-    <div class="comment-admin-text">${makeLinks(escHtml(q.msg || ''))}</div>
-    ${q.reply?`<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(escHtml(q.reply))}</div>`:''}
+    <div class="comment-admin-text">${makeLinks(q.msg || '')}</div>
+    ${q.reply?`<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(q.reply)}</div>`:''}
     <form class="comment-reply-box" onsubmit="sendCommentReply(event,${id})">
       <textarea maxlength="500" aria-label="رد الأستاذ" placeholder="اكتب ردك ليظهر أسفل التعليق" oninput="rememberCommentDraft(${id},this.value)" ${pending?'disabled':''}>${escHtml(draft)}</textarea>
       <button type="submit" ${pending?'disabled':''}><i class="fa fa-reply"></i> ${q.reply?'تحديث الرد':'إرسال الرد'}</button>
