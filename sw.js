@@ -1,5 +1,5 @@
 /* المحبرة: ملفات الواجهة العامة فقط. لا تُخزّن بيانات المعلم أو طلبات Google Apps Script. */
-const CACHE='mihbara-public-v20261201-schedule';
+const CACHE='mihbara-public-v20261201-exam-timer';
 const ROOT=new URL('./',self.location.href);
 const PUBLIC=['./','./index.html','./schedule.html','./links.html','./calendar.html','./date-time.js?v=1','./notice-meta.js?v=2','./read-more.js?v=2','./calendar.js?v=2','./manifest.json','./brand.svg','./icon-192.png','./icon-512.png','./identity.css?v=20261127g','./timetable-data.js?v=20261127b','./schedule.js?v=20261201a'];
 const URLS=new Set(PUBLIC.map(path=>new URL(path,ROOT).href));
