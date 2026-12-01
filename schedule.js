@@ -22,7 +22,7 @@ function effective(base,changes,group){const rows=base.map(x=>x.slice());for(con
 const root=document.getElementById('mihSchedule');if(!root)return;
 const $=id=>root.querySelector('#'+id), el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 if(!data?.classes){$('mhStatus').hidden=false;$('mhStatus').textContent='تعذر تحميل بيانات الجدول الدراسي.';return}
-let chosen='all',weekClass='5A',view='day',dayPick='',active=false,changesDate='',changes={},changeState={},subjects={},subjectState='idle',lastSync=0,pending=false,lastSignature='';
+let chosen='all',weekClass='5A',view='day',dayPick='',dayManual=false,active=false,changesDate='',changes={},changeState={},subjects={},subjectState='idle',lastSync=0,pending=false,lastSignature='';
 const normalizeName=v=>String(v??'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 const normalizeCode=v=>String(v??'').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/\s+/g,'');
 function canonicalSubject(v){const s=String(v??'').trim();return ({'الاسلامية':'التربية الإسلامية','الإسلامية':'التربية الإسلامية','اللغة الانجليزية':'اللغة الإنجليزية','الاجتماعيات':'الدراسات الاجتماعية','موسيقى':'المهارات الموسيقية'})[s]||s;}
@@ -32,7 +32,7 @@ function lessonLabel(teachers,key,cls=''){const wrap=el('div','mh-lesson-pair '+
 function lessonRows(key,day,now){const base=data.classes[key]?.[day]||Array.from({length:8},()=>[]);return day===DAYS[now.weekday]&&changesDate===now.date?effective(base,changes[key]||[],groups[key]):base}
 function nextIdx(now,rows){if(now.weekday>4||now.date<'2026-11-01'||now.date>'2027-03-25')return -1;return PERIODS.findIndex(([start],i)=>min(start)>min(now.time)&&rows[i].length)}
 function markOwn(node,names){if(names.includes('خليل عربي')||names.includes('الأستاذ خليل البلوشي'))node.classList.add('mh-own')}
-function renderCurrent(now,p){const cards=Object.keys(CLASSES).filter(k=>chosen==='all'||k===chosen);const fragment=document.createDocumentFragment();if(['weekend','finished','unavailable'].includes(p.kind)){$('mhLive').replaceChildren(fragment);return}for(const k of cards){const card=el('article','mh-live-card');const day=DAYS[now.weekday],rows=lessonRows(k,day,now);card.append(el('div','mh-class',CLASSES[k]));if(p.kind==='lesson'){const ns=rows[p.index];markOwn(card,ns);card.append(lessonLabel(ns,k,'mh-live-name'),el('div','mh-time',MihbaraDate.range(PERIODS[p.index])),el('small','mh-remaining','متبقٍّ '+MihbaraDate.digits(p.remaining)+' د'));}else{card.append(el('strong','mh-live-name',p.label));}
+function renderCurrent(now,p){const cards=Object.keys(CLASSES).filter(k=>chosen==='all'||k===chosen);const fragment=document.createDocumentFragment();if(['weekend','finished','unavailable'].includes(p.kind)){$('mhLive').replaceChildren(fragment);return}for(const k of cards){const card=el('article','mh-live-card');const day=DAYS[now.weekday],rows=lessonRows(k,day,now);card.append(el('div','mh-class',CLASSES[k]));if(p.kind==='lesson'){const ns=rows[p.index];markOwn(card,ns);card.append(el('small','mh-class','الحصة الحالية'),lessonLabel(ns,k,'mh-live-name'),el('div','mh-time',MihbaraDate.range(PERIODS[p.index])),el('small','mh-remaining','متبقٍّ '+MihbaraDate.digits(p.remaining)+' د'));}else{card.append(el('strong','mh-live-name',p.label));}
 const next=nextIdx(now,rows);if(next>=0){const upcoming=el('div','mh-next');upcoming.append(el('small','','التالية: الحصة '+MihbaraDate.digits(next+1)+' · '+MihbaraDate.clock(PERIODS[next][0])),lessonLabel(rows[next],k));card.append(upcoming)}fragment.append(card)}$('mhLive').replaceChildren(fragment)}
 function row(key,day,now){return lessonRows(key,day,now)}
 function renderTable(now,p){const key=weekClass;const target=$('mhTable');target.replaceChildren();$('mhDayWrap').hidden=view==='week';$('mhDay').value=dayPick; $('mhClass').value=key;
@@ -50,7 +50,7 @@ function printSchedule(){
  const clean=()=>{document.body.classList.remove('mh-print-schedule');sheet.remove();};
  window.addEventListener('afterprint',clean,{once:true});window.print();
 }
-function render(force=false){if(!active)return;const now=omanNow(),p=phase(now);if(!dayPick)dayPick=now.weekday<5?DAYS[now.weekday]:DAYS[0];$('mhClock').textContent=MihbaraDate.clock(now.time);$('mhDate').textContent=MihbaraDate.dateLabel(now.date,true)+' · توقيت عُمان';$('mhPhase').textContent=p.label;root.dataset.phase=p.kind;
+function render(force=false){if(!active)return;const now=omanNow(),p=phase(now);if(!dayManual||!dayPick)dayPick=now.weekday<5?DAYS[now.weekday]:DAYS[0];$('mhClock').textContent=MihbaraDate.clock(now.time);$('mhDate').textContent=MihbaraDate.dateLabel(now.date,true)+' · توقيت عُمان';$('mhPhase').textContent=p.label;root.dataset.phase=p.kind;
 const sig=JSON.stringify([now,chosen,weekClass,view,dayPick,changesDate,changes,changeState,subjectState]);if(!force&&sig===lastSignature)return;lastSignature=sig;renderCurrent(now,p);renderTable(now,p);const keys=chosen==='all'?Object.keys(CLASSES):[chosen];const relevant=[...new Set([...keys,weekClass])];const failed=now.weekday<5&&p.kind!=='unavailable'&&changesDate===now.date&&relevant.some(k=>changeState[k]==='failed');const status=$('mhStatus');status.hidden=!failed;status.textContent=failed?'تعذّر تحديث تغييرات اليوم.':'';status.classList.toggle('mh-warning',failed);
 const publicNotes=(changesDate===now.date?relevant.flatMap(k=>(changes[k]||[]).filter(c=>c.type==='note'&&typeof c.text==='string').map(c=>CLASSES[k]+': '+c.text)):[]);$('mhChanges').replaceChildren(...publicNotes.map(n=>el('li','',n)));$('mhChanges').hidden=!publicNotes.length;}
 async function get(q){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);try{const response=await fetch(ENDPOINT+'?'+new URLSearchParams(q),{cache:'no-store',signal:ctrl.signal});if(!response.ok)throw Error('http');const d=await response.json();if(d.ok!==true)throw Error('api');return d}finally{clearTimeout(timer)}}
@@ -60,8 +60,21 @@ render(true);await Promise.allSettled(jobs);pending=false;$('mhRefresh').disable
 function selectClass(k){chosen=Object.prototype.hasOwnProperty.call(CLASSES,k)?k:'all';if(chosen!=='all')weekClass=chosen;render(true)}
 function activate(){if(active)return;active=true;render(true);refresh(true)}
 function deactivate(){active=false}
-$('mhClass').addEventListener('change',e=>{weekClass=e.target.value;render(true)});$('mhDay').addEventListener('change',e=>{dayPick=e.target.value;render(true)});$('mhView').addEventListener('change',e=>{view=e.target.value;render(true)});$('mhRefresh').addEventListener('click',()=>refresh(true));$('mhPrint')?.addEventListener('click',printSchedule);
+$('mhClass').addEventListener('change',e=>{weekClass=e.target.value;render(true)});$('mhDay').addEventListener('change',e=>{dayPick=e.target.value;dayManual=true;render(true)});$('mhView').addEventListener('change',e=>{view=e.target.value;render(true)});$('mhRefresh').addEventListener('click',()=>refresh(true));$('mhPrint')?.addEventListener('click',printSchedule);
 window.MihbaraSchedule={selectClass,activate,deactivate,refresh,open(){ $('mhDetails').open=true; }};
 setInterval(()=>{if(active&&!document.hidden){render();refresh()}},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active){render(true);refresh()}});
-if(root.dataset.mode==='public')activate();
+if(root.dataset.mode==='public'){
+  // The incoming class only selects the detailed timetable. Live cards default to all three classes, as in the teacher view.
+  const requested=new URLSearchParams(location.search).get('class');
+  if(Object.prototype.hasOwnProperty.call(CLASSES,requested))weekClass=requested;
+  const liveSelect=$('mhLiveClass');
+  if(liveSelect){
+    liveSelect.value='all';
+    liveSelect.addEventListener('change',e=>{
+      chosen=Object.prototype.hasOwnProperty.call(CLASSES,e.target.value)?e.target.value:'all';
+      render(true);
+    });
+  }
+  activate();
+}
 })();
