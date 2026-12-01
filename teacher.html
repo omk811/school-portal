@@ -406,7 +406,7 @@ a { text-decoration: none; color: inherit; }
 
   <main class="main">
 
-    <nav class="mh-jump" aria-label="التنقل السريع"><a href="#mihSchedule" onclick="window.MihbaraSchedule?.open()">الجدول الدراسي</a><a href="calendar.html" target="_blank" rel="noopener noreferrer">تقويم المهام</a><a href="#mhJumpBanner">الإعلانات</a><a href="#mhJumpNotices" onclick="setFilter('all')">الملاحظات</a><a href="#mhJumpNotices" onclick="setFilter('comments')">التعليقات</a><a href="#mhJumpSettings">الإعدادات</a></nav>
+    <nav class="mh-jump" aria-label="التنقل السريع"><a href="#mihSchedule" onclick="window.MihbaraSchedule?.open()">الجدول الدراسي</a><a href="#mhJumpNotices" onclick="setFilter('tasks')">إدارة المهام</a><a href="calendar.html" target="_blank" rel="noopener noreferrer">تقويم المهام</a><a href="#mhJumpBanner">الإعلانات</a><a href="#mhJumpNotices" onclick="setFilter('all')">الملاحظات</a><a href="#mhJumpNotices" onclick="setFilter('comments')">التعليقات</a><a href="#mhJumpSettings">الإعدادات</a></nav>
     <section id="mihSchedule" class="mh-schedule" data-mode="teacher" aria-labelledby="mhTitle">
   <div class="mh-heading"><div><h2 id="mhTitle">الحصة المجدولة الآن والجدول الدراسي</h2></div><div class="mh-clockbox"><time id="mhClock" dir="rtl">--:--</time><small id="mhDate">توقيت عُمان</small></div></div>
   <div id="mhPhase" class="mh-phase" aria-live="polite">جاري تحديد التوقيت…</div>
@@ -481,9 +481,10 @@ a { text-decoration: none; color: inherit; }
               <div class="card-icon blue"><i class="fa fa-file-alt"></i></div>
               إدارة الملاحظات والتنبيهات
             </div>
-            <button class="add-btn" onclick="openModal()">
-              <i class="fa fa-plus"></i> إضافة ملاحظة
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="add-btn" onclick="openModal()"><i class="fa fa-plus"></i> إضافة ملاحظة</button>
+              <button class="mh-button" type="button" onclick="openModal(null,true)"><i class="fa fa-calendar-plus"></i> إضافة مهمة للتقويم</button>
+            </div>
           </div>
           <div class="card-body">
             <div class="filter-bar">
@@ -492,6 +493,7 @@ a { text-decoration: none; color: inherit; }
               <button class="filter-btn" data-flt="activity" onclick="setFilter('activity')">🎯 أنشطة</button>
               <button class="filter-btn" data-flt="alert" onclick="setFilter('alert')">🔔 تنبيهات</button>
               <button class="filter-btn" data-flt="announcement" onclick="setFilter('announcement')">📣 إعلانات</button>
+              <button class="filter-btn" data-flt="tasks" onclick="setFilter('tasks')">📅 مهام التقويم</button>
               <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button>
             </div>
             <div id="noticesList"></div>
@@ -593,7 +595,8 @@ a { text-decoration: none; color: inherit; }
     <div class="mh-meta-fields">
       <label for="m-publish">موعد النشر (توقيت عُمان)</label><input class="m-input" type="datetime-local" id="m-publish"><small id="mhPublishHint">اتركه فارغًا للنشر الآن.</small>
       <label for="m-pin">تثبيت المنشور حتى (اختياري)</label><input class="m-input" type="datetime-local" id="m-pin">
-      <div class="m-row"><div><label for="m-due">موعد المهمة (اختياري)</label><input class="m-input" type="date" id="m-due"></div><div><label for="m-event">نوع الموعد</label><select class="m-select" id="m-event"><option value="homework">واجب</option><option value="exam">اختبار</option><option value="review">مراجعة</option><option value="activity">نشاط</option><option value="other">موعد</option></select></div></div>
+      <div class="m-row"><div><label for="m-due">موعد المهمة (للتقويم فقط)</label><input class="m-input" type="date" id="m-due" onchange="syncTaskDestination()"></div><div><label for="m-event">نوع الموعد</label><select class="m-select" id="m-event"><option value="homework">واجب</option><option value="exam">اختبار</option><option value="review">مراجعة</option><option value="activity">نشاط</option><option value="other">موعد</option></select></div></div>
+      <small id="mhTaskHint" style="display:block;line-height:1.7;color:#145b50;margin-top:8px">إذا أُضيف موعد مهمة، تظهر في تقويم المهام فقط.</small>
       <button class="mh-button" id="mhRemoveImg" type="button" onclick="removeNoticeImage()" hidden>إزالة الصورة المرفقة</button>
     </div>
     <button class="m-save-btn" id="mSaveBtn" onclick="saveNotice()">
@@ -614,7 +617,7 @@ const TYPE_BADGE  = { homework:'badge-homework', activity:'badge-activity', aler
 const BANNER_MARKER = '[[MIHBARA_FEATURED_BANNER]]';
 const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 
-let appData = null, selectedClass = 'all', noticeFilter = 'all', imgBase64 = '', editingNoticeId=null, noticeSaving=false;
+let appData = null, selectedClass = 'all', noticeFilter = 'all', imgBase64 = '', editingNoticeId=null, noticeSaving=false, taskMode=false;
 const NOTICE_IMAGE_LIMIT=47500; // هامش آمن دون حد خلية Sheets (50000 محرفًا)
 let imageRequest=0,imagePending=false,imageFailed=false;
 const commentDrafts=new Map(),commentPending=new Set();
@@ -651,6 +654,7 @@ function stripBannerMarker(value){
 }
 function hasBannerMarker(notice){return String(notice?.det||'').includes(BANNER_MARKER);}
 function hasTickerOnlyMarker(notice){return String(notice?.det||'').includes(TICKER_ONLY_MARKER);}
+function isCalendarTask(n){return Boolean(MihbaraMeta.read(n).due);}
 const TEACHER_REACTIONS=[['like','👍'],['love','❤️'],['thanks','🙏'],['applause','👏'],['star','⭐']];
 function renderNoticeReactions(notice){
   const match=String(notice?.det||'').match(/\[\[MIHBARA_REACTIONS:([^\]]*)\]\]/);
@@ -759,7 +763,7 @@ function getFiltered() {
   const commented=noticeFilter==='comments'?new Set(visibleParentComments().map(commentNoticeId)):null;
   return (appData.notices || []).filter(n =>
     (selectedClass === 'all' || n.cls === 'all' || n.cls === selectedClass) &&
-    (noticeFilter === 'all' || (commented ? commented.has(String(n.id)) : n.type === noticeFilter))
+    (noticeFilter==='tasks'?isCalendarTask(n):commented?commented.has(String(n.id)):!isCalendarTask(n)&&(noticeFilter==='all'||n.type===noticeFilter))
   );
 }
 
@@ -767,7 +771,7 @@ function getFiltered() {
 function render() {
   if (!appData) return;
   document.getElementById('dateText').textContent = formatDate(new Date());
-  const notices = (appData.notices || []).filter(n=>!hasTickerOnlyMarker(n));
+  const notices = (appData.notices || []).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n));
   document.getElementById('s-notices').textContent = notices.length;
   document.getElementById('s-alerts').textContent  = notices.filter(n => n.type === 'alert').length;
   ['5A','5B','5C'].forEach(c => {
@@ -782,7 +786,7 @@ function renderNotices() {
   const el = document.getElementById('noticesList');
   const list = MihbaraMeta.order(getFiltered());
   if (!list.length) {
-    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>${noticeFilter==='comments'?'لا توجد منشورات عليها تعليقات لهذه الشعبة':'لا توجد ملاحظات في هذا القسم'}</p></div>`;
+    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>${noticeFilter==='comments'?'لا توجد منشورات عليها تعليقات لهذه الشعبة':noticeFilter==='tasks'?'لا توجد مهام لهذه الشعبة':'لا توجد ملاحظات في هذا القسم'}</p></div>`;
     renderComments();
     return;
   }
@@ -810,7 +814,7 @@ function renderNotices() {
 function renderBannerSettings(){
   const listEl=document.getElementById('bannerNoticeSelect'),preview=document.getElementById('bannerPreview');
   if(!listEl||!preview||!appData)return;
-  const notices=appData.notices||[],selected=notices.filter(hasBannerMarker);
+  const notices=(appData.notices||[]).filter(n=>!isCalendarTask(n)),selected=notices.filter(hasBannerMarker);
   listEl.innerHTML=notices.map(n=>{
     const label=(hasTickerOnlyMarker(n)?'للشريط فقط · ':'')+(TYPE_NAMES[n.type]||'منشور')+' — '+displayNoticeTitle(n.title)+' · '+(CLASS_NAMES[n.cls]||n.cls||'');
     return '<label class="banner-option"><input type="checkbox" value="'+Number(n.id)+'" '+(hasBannerMarker(n)?'checked':'')+'><span>'+escHtml(label)+'</span></label>';
@@ -836,7 +840,7 @@ async function saveBannerSelection(){
   appData.notices=appData.notices.map(n=>{
     const raw=String(n.det||''),details=stripBannerMarker(raw),flags=[];
     if(hasTickerOnlyMarker(n))flags.push(TICKER_ONLY_MARKER);
-    if(selectedIds.has(String(n.id)))flags.push(BANNER_MARKER);
+    if(!isCalendarTask(n)&&selectedIds.has(String(n.id)))flags.push(BANNER_MARKER);
     const reactionMarker=raw.match(/\[\[MIHBARA_REACTIONS:[^\]]*\]\]/)?.[0]||'';
     const det=[details,...flags,reactionMarker,MihbaraMeta.marker(MihbaraMeta.read(n))].filter(Boolean).join(String.fromCharCode(10));
     return {...n,det:det||undefined};
@@ -978,7 +982,7 @@ async function deleteParentComment(id){
 
 function renderClassSummary() {
   document.getElementById('classSummary').innerHTML = ['5A','5B','5C'].map(c => {
-    const cnt = (appData.notices || []).filter(n => !hasTickerOnlyMarker(n) && (n.cls === c || n.cls === 'all')).length;
+    const cnt = (appData.notices || []).filter(n => !hasTickerOnlyMarker(n) && !isCalendarTask(n) && (n.cls === c || n.cls === 'all')).length;
     return `<div class="class-summary"><span class="cls-name">${CLASS_NAMES[c]}</span><span class="cls-count">📌 ${cnt}</span></div>`;
   }).join('');
 }
@@ -989,7 +993,7 @@ function noticeMetaBadges(n){
  if(hasTickerOnlyMarker(n))items.push('للشريط فقط');
  if(m.publish>Date.now())items.push('مجدول: '+MihbaraMeta.timeLabel(m.publish));
  if(MihbaraMeta.pinned(n))items.push('مثبّت حتى '+MihbaraMeta.timeLabel(m.pin));
- if(m.due)items.push((MihbaraMeta.eventNames[m.event]||'موعد')+' · '+MihbaraMeta.dateLabel(m.due));
+ if(m.due)items.push('التقويم فقط · '+(MihbaraMeta.eventNames[m.event]||'موعد')+' · '+MihbaraMeta.dateLabel(m.due));
  return items.length?'<div class="mh-notice-meta">'+items.map(s=>'<span>'+escHtml(s)+'</span>').join('')+'</div>':'';
 }
 function setNoticeImageState(message='',error=false){
@@ -1007,12 +1011,21 @@ function removeNoticeImage(){
   document.getElementById('mhRemoveImg').hidden=true;
   setNoticeImageState();
 }
-function openModal(id=null) {
+function syncTaskDestination(){
+  const get=id=>document.getElementById(id),isTask=taskMode||Boolean(get('m-due').value);
+  get('m-due').required=taskMode;
+  get('m-pin').disabled=isTask;
+  if(isTask)get('m-pin').value='';
+  get('mhTaskHint').textContent=isTask?'ستظهر المهمة في تقويم المهام فقط، وليس في ملاحظات الواجهة أو الإعلانات.':'إذا أُضيف موعد مهمة، تظهر في تقويم المهام فقط.';
+  get('mhModalTitle').textContent=isTask?(editingNoticeId!==null?'تعديل مهمة التقويم':'إضافة مهمة للتقويم'):(editingNoticeId!==null?'تعديل المنشور':'إضافة ملاحظة جديدة');
+  if(!noticeSaving)get('mSaveBtn').innerHTML='<i class="fa fa-check-circle"></i> '+(isTask?'حفظ في تقويم المهام':'حفظ ونشر الملاحظة');
+}
+function openModal(id=null,asTask=false) {
   if(noticeSaving)return;
   const n=id===null?null:(appData?.notices||[]).find(x=>String(x.id)===String(id));
   if(id!==null&&!n){toast('تعذر العثور على المنشور','warn');return;}
   editingNoticeId=n?n.id:null;
-  const get=id=>document.getElementById(id),m=MihbaraMeta.read(n||{});
+  const get=id=>document.getElementById(id),m=MihbaraMeta.read(n||{});taskMode=Boolean(asTask||m.due);
   get('mhModalTitle').textContent=n?'تعديل المنشور':'إضافة ملاحظة جديدة';
   get('m-title').value=n?displayNoticeTitle(n.title):'';get('m-det').value=n?stripBannerMarker(n.det):'';
   get('m-type').value=n?n.type:'homework';get('m-class').value=n?n.cls:selectedClass;
@@ -1020,7 +1033,7 @@ function openModal(id=null) {
   get('m-publish').disabled=Number(appData?.noticeFeatures)<2||!appData?.noticeFeatures;
   get('mhPublishHint').textContent=get('m-publish').disabled?'يتطلب تفعيل الجدولة تحديث خادم المحبرة.':'اتركه فارغًا للنشر الآن.';
   get('m-pin').value=m.pin>Date.now()?MihbaraMeta.toInput(m.pin):'';
-  get('m-due').value=m.due;get('m-event').value=m.event||'homework';
+  get('m-due').value=m.due;get('m-event').value=m.event||'homework';syncTaskDestination();
   removeNoticeImage();if(n?.img){imgBase64=n.img;get('previewImg').src=n.img;get('previewImg').className='preview-img show';get('mhRemoveImg').hidden=false;setNoticeImageState('الصورة الحالية مرفقة. يمكنك استبدالها أو إزالتها.');}
   get('modalOverlay').classList.add('open');
 }
@@ -1085,7 +1098,8 @@ async function saveNotice() {
   if(imagePending||imageFailed){toast('انتظر تجهيز الصورة أو اختر صورة أخرى','warn');return;}
   if(imgBase64.length>50000){setNoticeImageState('الصورة الحالية كبيرة جدًا. أعد إرفاقها أو أزلها.',true);return;}
   const get=id=>document.getElementById(id),title=get('m-title').value.trim();
-  if(!title){toast('⚠️ أدخل عنوان الملاحظة','warn');return;}
+  if(!title){toast('⚠️ أدخل العنوان','warn');return;}
+  if(taskMode&&!get('m-due').value){toast('⚠️ حدد موعد المهمة في التقويم','warn');get('m-due').focus();return;}
   const now=Date.now(),publish=MihbaraMeta.timestamp(get('m-publish').value),pin=MihbaraMeta.timestamp(get('m-pin').value),due=get('m-due').value,event=get('m-event').value;
   if(!Number.isFinite(publish)||!Number.isFinite(pin)||(publish&&publish<=now)||(pin&&pin<=Math.max(now,publish))){toast('⚠️ تأكد من أن وقت النشر والتثبيت مستقبليان، وأن التثبيت بعد النشر','warn');return;}
   if(publish&&Number(appData.noticeFeatures||0)<2){toast('يجب تحديث خادم المحبرة لتفعيل الجدولة','warn');return;}
@@ -1108,9 +1122,9 @@ async function saveNotice() {
       const updated=original?notices.map(x=>String(x.id)===String(original.id)?n:x):[n,...notices];
       await apiPost('saveNotices',{data:JSON.stringify(updated)});savedId=n.id;
     }
-    const success=publish?'✅ تم حفظ موعد النشر':editingNoticeId!==null?'✅ تم تعديل المنشور':'✅ تم نشر الملاحظة';
+    const success=due?'✅ تم حفظ المهمة في التقويم فقط':publish?'✅ تم حفظ موعد النشر':editingNoticeId!==null?'✅ تم تعديل المنشور':'✅ تم نشر الملاحظة';
     try{
-      const latest=await fetchData();appData=latest;saveCache(appData);render();
+      const latest=await fetchData();appData=latest;saveCache(appData);if(due)setFilter('tasks');render();
       const saved=savedId==null?null:(latest.notices||[]).find(n=>String(n.id)===String(savedId));
       if(saved&&String(saved.img||'')!==item.img){
         editingNoticeId=saved.id;get('mhModalTitle').textContent='تعديل المنشور — استكمال إرفاق الصورة';
@@ -1120,7 +1134,7 @@ async function saveNotice() {
       closeModal(true);if(saved||!item.img)toast(success);else toast('تم الحفظ، لكن تعذر التحقق من الصورة في القائمة. حدّث البيانات.','warn');
     }catch{closeModal(true);toast('أكد الخادم الحفظ، لكن تعذر تحديث القائمة. اضغط تحديث.','warn');}
   }catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذر تأكيد الحفظ: '+(error.message||''),'warn');}
-  finally{noticeSaving=false;btn.disabled=imagePending||imageFailed;get('m-img').disabled=false;get('mhRemoveImg').disabled=false;btn.innerHTML='<i class="fa fa-check-circle"></i> حفظ ونشر الملاحظة';}
+  finally{noticeSaving=false;btn.disabled=imagePending||imageFailed;get('m-img').disabled=false;get('mhRemoveImg').disabled=false;syncTaskDestination();}
 }
 
 async function deleteNotice(id) {
