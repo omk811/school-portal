@@ -6,7 +6,7 @@ const REACTIONS = ['like', 'love', 'thanks', 'applause', 'star'];
 const BANNER_MARKER = '[[MIHBARA_FEATURED_BANNER]]';
 const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 const REACTION_PREFIX = '[[MIHBARA_REACTIONS:';
-const PUBLIC_CACHE_KEY = 'MIHBARA_PUBLIC_DATA_V1';
+const PUBLIC_CACHE_KEY = 'MIHBARA_PUBLIC_DATA_V2';
 const PUBLIC_CACHE_TTL_SEC = 60;
 const AUTH_MAX_FAILS = 5;
 const AUTH_LOCK_SEC = 600;
@@ -88,7 +88,8 @@ function handleRequest(e, isPost) {
       lock.releaseLock();
     }
   } catch (error) {
-    return json({ status: 'error', message: String(error && error.message || error) });
+    console.error('Mihbara request failed',action);
+    return json({ status: 'error', message: 'تعذر إتمام العملية. تحقق من الاتصال أو حاول تحديث البيانات.' });
   }
   return json({ status: 'error', message: 'Invalid action' });
 }
@@ -349,14 +350,16 @@ function saveQueries(queriesJson) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('queries');
   if (!sheet) throw new Error('Queries sheet is missing');
   const last = sheet.getLastRow();
-  if (last > 1) sheet.deleteRows(2, last - 1);
   if (queries.length) {
     const rows = queries.map(function(q) {
       const student = /^@post:\d+$/.test(String(q.student || '')) ? String(q.student) : safeText_(q.student || '');
       return [q.id, safeText_(q.name || ''), student, q.cls, safeText_(q.msg || ''), q.date, q.status || 'new', safeText_(q.reply || '')];
     });
+    rows.forEach(function(row){if(row.some(function(cell){return String(cell==null?'':cell).length>50000;}))throw Error('Query cell exceeds limit');});
+    const capacity=sheet.getMaxRows();if(rows.length+1>capacity)sheet.insertRowsAfter(capacity,rows.length+1-capacity);
     sheet.getRange(2, 1, rows.length, 8).setValues(rows);
   }
+  if(last>queries.length+1)sheet.getRange(queries.length+2,1,last-queries.length-1,8).clearContent();
   const maxId = queries.length ? Math.max.apply(null, queries.map(function(q) {
     return Number(q.id) || 0;
   })) : 100;
@@ -379,7 +382,7 @@ function addComment(p) {
   }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const noticeRows = ss.getSheetByName('notices').getDataRange().getValues();
-  if (!noticeRows.slice(1).some(function(row) { return String(row[0]) === noticeId && noticeVisible_(row[4]); })) {
+  if (!noticeRows.slice(1).some(function(row) { return String(row[0]) === noticeId && noticeVisible_(row[4]) && (row[2]==='all'||row[2]===cls) && !/\[\[MIHBARA_META:[^\]]*\bdue=\d{4}-\d{2}-\d{2}/.test(String(row[4]||'')); })) {
     return { status: 'error', message: 'Notice not found' };
   }
   const sheet = ss.getSheetByName('queries');
