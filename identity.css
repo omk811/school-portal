@@ -189,3 +189,39 @@ body.mh-print-schedule #mhPrintSheet{display:block!important;direction:rtl;font:
     .mh-public .mh-cal-day{min-height:44px}
   }
 }
+
+/* Integrated educational workspace */
+@media screen {
+body.mh-public,body.mh-teacher,.mh-secondary{font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif}
+.mh-public .mh-learning-home{background:#fff;border:1px solid var(--mh-border);border-radius:16px;padding:clamp(16px,3vw,28px);margin-bottom:16px}
+.mh-learning-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.mh-learning-intro h2,.mh-page-intro h1{font-size:clamp(1.35rem,2.8vw,1.9rem);color:#123c37;margin:3px 0;line-height:1.5}
+.mh-learning-intro p,.mh-page-description,.mh-page-intro p{color:#465f55;font-size:.95rem;line-height:1.8;margin:0}
+.mh-learning-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mh-learning-actions a{display:grid;gap:4px;padding:12px;background:#f0f6f2;border:1px solid var(--mh-border);border-radius:10px;min-width:0;color:#123c37;text-decoration:none;line-height:1.6}
+.mh-learning-actions strong{font-size:.92rem}.mh-learning-actions small{font-size:.78rem;color:#465f55}
+.mh-learning-actions a:hover,.mh-workspace-nav button:hover{background:#e1eee5}
+.mh-home #noticesBlock{scroll-margin-top:180px}
+.mh-public .announcement-image{object-fit:contain;max-height:min(70vh,580px);background:#f4f7f5}
+.mh-page-intro{margin-bottom:16px}.mh-page-description{margin-bottom:16px!important}
+.mh-next-task{background:#e8f2ec;border:1px solid #b9d2c2;border-radius:12px;padding:14px;margin:0 0 16px;color:#123c37}
+.mh-next-task h3{font-size:.85rem;margin:0 0 4px;color:#465f55}.mh-next-task strong,.mh-next-task small{display:block;overflow-wrap:anywhere}
+.mh-next-task small{color:#465f55;font-size:.85rem}
+.mh-calendar-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.mh-calendar-layout>div{min-width:0}
+.mh-calendar .mh-button[aria-pressed=true]{background:#145b50;color:#fff}
+.mh-teacher .mh-workspace-nav button{font:inherit;font-size:.85rem;font-weight:700;color:#145b50;border:1px solid var(--mh-border);background:#f4f8f5;border-radius:10px;padding:8px 12px;min-height:44px;flex:1 1 100px;cursor:pointer}
+.mh-teacher .mh-workspace-nav button[aria-pressed=true]{background:#145b50;color:#fff;border-color:#145b50}
+.mh-teacher main[data-workspace]:not([data-workspace=overview])>#mihSchedule,.mh-teacher main[data-workspace]:not([data-workspace=overview])>.stats-grid{display:none}
+.mh-teacher main[data-workspace]:not([data-workspace=banner]) #mhJumpBanner,.mh-teacher main[data-workspace]:not([data-workspace=settings]) #mhJumpSettings,.mh-teacher main[data-workspace]:not([data-workspace=overview]) #mhClassOverview{display:none}
+.mh-teacher main[data-workspace=overview] #mhJumpNotices,.mh-teacher main[data-workspace=banner] #mhJumpNotices,.mh-teacher main[data-workspace=settings] #mhJumpNotices,.mh-teacher main[data-workspace]:not([data-workspace=comments]) #mhJumpComments{display:none}
+.mh-teacher main[data-workspace=overview] .content-main,.mh-teacher main[data-workspace=settings] .content-main,.mh-teacher main[data-workspace]:not([data-workspace=overview]):not([data-workspace=settings]) .content-side{display:none}
+.mh-teacher main[data-workspace=overview] .content-side,.mh-teacher main[data-workspace=settings] .content-side{width:100%;max-width:none}
+.mh-teacher main[data-workspace] .sticky-side{position:static}
+.mh-teacher .mh-workspace-nav a{flex:1 1 110px}
+.mh-public .mh-learning-actions a:focus-visible,.mh-teacher .mh-workspace-nav button:focus-visible{outline:3px solid #b1853f;outline-offset:2px}
+@media(min-width:800px){.mh-calendar-layout{grid-template-columns:minmax(280px, .9fr) minmax(0,1.1fr);align-items:start}.mh-calendar-list-panel{border-inline-start:1px solid var(--mh-border);padding-inline-start:18px}.mh-teacher .main{max-width:1320px}}
+@media(max-width:700px){.mh-learning-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.mh-learning-intro img{width:42px;height:42px}.mh-learning-intro p{font-size:.85rem}.mh-teacher .mh-workspace-nav button,.mh-teacher .mh-workspace-nav a{flex:1 1 28%}}
+@media(max-width:360px){.mh-learning-actions a{padding:8px}.mh-learning-actions strong{font-size:.82rem}}
+}
+@media print{.mh-learning-home,.mh-workspace-nav{display:none!important}}
