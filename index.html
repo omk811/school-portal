@@ -1023,7 +1023,7 @@ body.comment-dialog-open{overflow:hidden}
 <script src="date-time.js?v=1"></script>
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
-</head>
+<style>.mh-comment-privacy{font-size:.8rem;color:#52645b;line-height:1.6;margin:0}.comment-card,.comment-text{min-width:0;overflow-wrap:anywhere}.comment-reply{border-inline-start:3px solid #91b8a5}.comment-add{min-height:44px}@media(max-width:900px){.notice-search-input,.comment-form .field-input{font-size:16px!important}.ctab,.pill{min-height:44px}.comment-head{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.notice-item{animation:none!important}}</style></head>
 <body class="mh-public mh-home">
 
 <!-- ══════════ HEADER ══════════ -->
@@ -1140,7 +1140,7 @@ body.comment-dialog-open{overflow:hidden}
   <form id="mhCommentForm" class="comment-form">
     <label>اسم الطالب (الاسم الأول)<input class="field-input" name="studentName" minlength="2" maxlength="60" placeholder="اسم الطالب" required></label>
     <label>الصف والشعبة<select class="field-input" name="studentClass" required><option value="">اختر صف الطالب وشعبته</option><option value="5A">الخامس ١</option><option value="5B">الخامس ٢</option><option value="5C">الخامس ٣</option></select></label>
-    <label>التعليق<textarea class="field-input" name="parentMessage" maxlength="500" placeholder="اكتب تعليقك أو استفسارك…" required></textarea></label>
+    <p class="mh-comment-privacy">التعليق يظهر للزوار؛ اكتفِ بالاسم الأول ولا تكتب درجات أو أرقام هواتف أو معلومات خاصة.</p><label>التعليق<textarea class="field-input" name="parentMessage" maxlength="500" placeholder="اكتب تعليقك أو استفسارك…" required></textarea></label>
     <small class="comment-note">التعليق علني؛ اكتفِ بالاسم الأول للطالب وصفه وشعبته، ولا تذكر بيانات شخصية أخرى.</small>
     <p id="mhCommentStatus" class="mh-comment-status" role="alert"></p>
     <button class="comment-send" type="submit"><i class="fa fa-paper-plane"></i> إرسال التعليق</button>
@@ -1361,6 +1361,7 @@ function renderNotices(d){const q=normalizeSearch(searchQuery);const list=Mihbar
 
 
 function renderCommentList(comments){
+  comments=comments.slice().sort((a,b)=>Number(b.id)-Number(a.id));
   return comments.map(q=>`<article class="comment-card"><div class="comment-meta"><strong>${escapeHtml(q.name||'مشارك')}</strong><span>· ${escapeHtml(CN[q.cls]||q.cls||'')}</span><span>· ${escapeHtml(formatCommentDate(q.date))}</span></div><div class="comment-text">${makeLinks(q.msg||'')}</div>${q.reply?`<div class="comment-reply"><span class="comment-reply-label">رد الأستاذ خليل</span><div class="comment-text">${makeLinks(q.reply)}</div></div>`:''}</article>`).join('');
 }
 function renderCommentArea(n,comments,noticeId){
@@ -1441,7 +1442,7 @@ async function submitNoticeComment(form){
 }
 function updateBadges(d){['5A','5B','5C'].forEach(c=>{const el=document.getElementById('b'+c);if(el)el.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(n.cls===c||n.cls==='all')).length;});}
 function updateStats(d){const sN=document.getElementById('statNotices'),sR=document.getElementById('statReplies');if(sN)sN.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).length;if(sR){const ids=new Set((d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).map(n=>String(n.id)));sR.textContent=(d.queries||[]).filter(q=>q.status==='replied'&&ids.has(String(q.noticeId??String(q.student||'').replace(/^@post:/,'')))).length;}}
-function setClass(c){curClass=c;document.querySelectorAll('.mh-public-nav a[href^="schedule.html"]').forEach(a=>{a.href='schedule.html'+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);}render();}
+function setClass(c){curClass=c;document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);}render();}
 function flt(f,btn){nFlt=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const cached=readPublicCache();if(cached)renderNotices(cached);}
 
 function copyNotice(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');let txt=[item.title,item.det].filter(Boolean).join('\n\n')||'لا يوجد نص';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>showToast('✅ تم نسخ النص','ok')).catch(()=>fallbackCopy(txt));}else{fallbackCopy(txt);}}
