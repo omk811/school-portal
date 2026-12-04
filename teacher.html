@@ -332,6 +332,7 @@ a { text-decoration: none; color: inherit; }
 
 <link rel="stylesheet" href="identity.css?v=20261127g">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
+<script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
 <script defer src="timetable-data.js?v=20261127b"></script>
 <script defer src="schedule.js?v=20261201a"></script>
@@ -608,7 +609,7 @@ a { text-decoration: none; color: inherit; }
 <div id="toast"></div>
 
 <script>
-const API       = 'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
+const API       = (window.MihbaraConfig && window.MihbaraConfig.API_URL) || 'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
 const STORE_KEY = 'mihbara_data_v3';
 const TOKEN_KEY = 'mihbara_teacher_token_v1';
 const CLASS_NAMES = { all:'جميع الشعب', '5A':'الخامس 1', '5B':'الخامس 2', '5C':'الخامس 3' };
@@ -804,7 +805,7 @@ function renderNotices() {
       ${noticeMetaBadges(n)}
       <div class="mh-edit-row"><button type="button" class="mh-button" onclick="editNotice(${Number(n.id)})"><i class="fa fa-pen"></i> تعديل</button></div>
       ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',makeLinks)}
-      ${n.img ? `<img class="notice-img" src="${n.img}" loading="lazy">` : ''}
+      ${(() => { const safeSrc = window.MihbaraConfig ? window.MihbaraConfig.safeImageUrl(n.img) : (n.img || ''); return safeSrc ? `<img class="notice-img" src="${escHtml(safeSrc)}" loading="lazy" alt="مرفق الملاحظة">` : ''; })()}
       ${renderNoticeReactions(n)}
       <section class="notice-comments" data-notice-comments="${escHtml(String(n.id))}" aria-label="تعليقات أولياء الأمور" hidden></section>
     </div>`).join('');

@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const API='https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
+const API=(window.MihbaraConfig&&window.MihbaraConfig.API_URL)||'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
 const $=id=>document.getElementById(id),meta=window.MihbaraMeta;
 const C={all:'جميع الشعب','5A':'خامس ١','5B':'خامس ٢','5C':'خامس ٣'};
 let month=meta.toInput(Date.now()).slice(0,7),selected='',events=[],busy=false,loaded=false;

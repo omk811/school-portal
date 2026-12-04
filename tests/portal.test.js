@@ -1,0 +1,99 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const backend = require('../backend/Code.gs');
+const participation = require('../participation/apps-script/Code.gs');
+
+function loadConfig() {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'config.js'), 'utf8');
+  const sandbox = { window: {}, URL };
+  vm.runInNewContext(code, sandbox);
+  return sandbox.window.MihbaraConfig;
+}
+
+test('backend safeText_ neutralizes spreadsheet formula injection', () => {
+  assert.equal(backend.safeText_('=SUM(A1:A10)'), "'=SUM(A1:A10)");
+  assert.equal(backend.safeText_('+1+1'), "'+1+1");
+  assert.equal(backend.safeText_('-2*3'), "'-2*3");
+  assert.equal(backend.safeText_('@IMPORTXML("https://x")'), "'@IMPORTXML(\"https://x\")");
+  assert.equal(backend.safeText_('ملاحظة عادية للطلاب'), 'ملاحظة عادية للطلاب');
+  assert.equal(backend.safeText_(null), '');
+});
+
+test('backend constantTimeEqual compares strings accurately', () => {
+  assert.equal(backend.constantTimeEqual('secret123', 'secret123'), true);
+  assert.equal(backend.constantTimeEqual('secret123', 'secret124'), false);
+  assert.equal(backend.constantTimeEqual('short', 'longer'), false);
+  assert.equal(backend.constantTimeEqual(123, '123'), false);
+});
+
+test('backend noticeVisible_ respects scheduled publish timestamps', () => {
+  const past = Date.now() - 60000;
+  const future = Date.now() + 600000;
+  assert.equal(backend.noticeVisible_('نص عادي'), true);
+  assert.equal(backend.noticeVisible_(`نص [[MIHBARA_META:publish=${past}]]`), true);
+  assert.equal(backend.noticeVisible_(`نص [[MIHBARA_META:publish=${future}]]`), false);
+});
+
+test('backend validateNoticeCells_ rejects oversized cells', () => {
+  assert.doesNotThrow(() => backend.validateNoticeCells_([1, 'homework', '5A', 'عنوان', 'تفاصيل', '01/12/2026', '']));
+  assert.throws(() => backend.validateNoticeCells_([1, 'homework', '5A', 'عنوان', 'تفاصيل', '01/12/2026', 'x'.repeat(50001)]));
+});
+
+test('config safeImageUrl allows https and data:image and blocks unsafe protocols', () => {
+  const cfg = loadConfig();
+  assert.equal(cfg.safeImageUrl('https://example.com/pic.png'), 'https://example.com/pic.png');
+  assert.equal(cfg.safeImageUrl('data:image/png;base64,iVBORw0KGgo='), 'data:image/png;base64,iVBORw0KGgo=');
+  assert.equal(cfg.safeImageUrl('javascript:alert(1)'), '');
+  assert.equal(cfg.safeImageUrl('http://example.com/insecure.png'), '');
+  assert.equal(cfg.safeImageUrl('data:text/html;base64,PHNjcmlwdD4='), '');
+  assert.equal(cfg.safeImageUrl(''), '');
+});
+
+test('participation applyRecord records cycle edits, prevents duplicates, and supports undo', () => {
+  let state = participation.emptyState();
+  const slots = [1, 1, 1, null, null, null, null, null, null, null];
+  const reqId = 'req-12345678901234567890';
+
+  state = participation.applyRecord(state, {
+    action: 'save',
+    requestId: reqId,
+    version: 0,
+    record: {
+      date: '2026-12-04',
+      participation: null,
+      cycleEdits: [{ index: 0, slots, manualComplete: false, result: null }]
+    }
+  });
+
+  assert.equal(state.version, 1);
+  assert.equal(participation.progress(state).current, 3);
+  assert.equal(participation.progress(state).total, 3);
+
+  // Idempotent duplicate requestId should return same state
+  const dup = participation.applyRecord(state, {
+    action: 'save',
+    requestId: reqId,
+    version: 0,
+    record: {
+      date: '2026-12-04',
+      participation: null,
+      cycleEdits: [{ index: 0, slots, manualComplete: false, result: null }]
+    }
+  });
+  assert.strictEqual(dup, state);
+
+  // Undo removes last participation record
+  const undone = participation.applyRecord(state, {
+    action: 'undo',
+    requestId: 'req-undo-1234567890123456',
+    version: 1
+  });
+  assert.equal(undone.version, 2);
+  assert.equal(participation.progress(undone).total, 0);
+});

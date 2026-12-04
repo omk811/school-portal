@@ -1008,10 +1008,18 @@ body.comment-dialog-open{overflow:hidden}
 .mh-preview-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:7px 12px;border:1px solid #a3c9bc;border-radius:9px;background:#edf7f2;color:#145b50;font:inherit;font-size:.9em;font-weight:700;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
 .mh-preview-link:focus-visible,.ilink:focus-visible,.text-link:focus-visible{outline:3px solid #b9802b;outline-offset:3px}
 .mh-text-preview[hidden],.mh-text-full[hidden]{display:none!important}
+.notice-search-wrap{position:relative;margin-bottom:12px;display:flex;align-items:center}
+.notice-search-input{width:100%;min-height:44px;padding:10px 40px 10px 38px;border:1.5px solid var(--border,#d6e3dc);border-radius:12px;background:#fff;color:var(--ink,#17332e);font:inherit;font-size:.94rem;transition:border-color .18s,box-shadow .18s}
+.notice-search-input:focus{outline:none;border-color:#145b50;box-shadow:0 0 0 3px rgba(20,91,80,.14)}
+.notice-search-icon{position:absolute;inset-inline-start:13px;color:#5a756f;pointer-events:none;font-size:.9rem}
+.notice-search-clear{position:absolute;inset-inline-end:8px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#5a756f;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.notice-search-clear:hover{background:#edf4f1;color:#145b50}
+.notice-search-clear[hidden]{display:none}
 </style>
 
 <link rel="stylesheet" href="identity.css?v=20261127g">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
+<script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
@@ -1091,6 +1099,11 @@ body.comment-dialog-open{overflow:hidden}
         </div>
       </div>
       <div class="card-body">
+        <div class="notice-search-wrap" role="search">
+          <i class="fa fa-search notice-search-icon" aria-hidden="true"></i>
+          <input type="search" id="noticeSearch" class="notice-search-input" placeholder="ابحث في الملاحظات والواجبات..." aria-label="البحث في الملاحظات والواجبات" autocomplete="off">
+          <button type="button" id="noticeSearchClear" class="notice-search-clear" aria-label="مسح البحث" title="مسح البحث" hidden><i class="fa fa-times" aria-hidden="true"></i></button>
+        </div>
         <div class="filter-pills">
           <button class="pill active" onclick="flt('all',this)">الكل</button>
           <button class="pill" onclick="flt('homework',this)">📝 واجبات</button>
@@ -1138,11 +1151,11 @@ body.comment-dialog-open{overflow:hidden}
 <!-- ══════════ SCRIPT ══════════ -->
 <script>
 'use strict';
-const API_URL   = 'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
+const API_URL   = (window.MihbaraConfig && window.MihbaraConfig.API_URL) || 'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
 const STORE_KEY = 'school_data_v2';
 const BANNER_MARKER = '[[MIHBARA_FEATURED_BANNER]]';
 const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
-const CN = { all:'عام','5A':'خامس ١','5B':'خامس ٢','5C':'خامس ٣' };
+const CN = (window.MihbaraConfig && window.MihbaraConfig.CLASSES) || { all:'عام','5A':'خامس ١','5B':'خامس ٢','5C':'خامس ٣' };
 const TN = { homework:{label:'واجب',icon:'📝',cls:'hw'}, activity:{label:'نشاط',icon:'🎯',cls:'act'}, alert:{label:'تنبيه',icon:'🔔',cls:'alt'}, announcement:{label:'إعلان',icon:'📣',cls:'ann'} };
 const REACTION_DEFS = [
   {key:'like',emoji:'👍',label:'أعجبني'},
@@ -1153,8 +1166,10 @@ const REACTION_DEFS = [
 ];
 const REACTIONS_STORE_KEY='mihbara_parent_reactions_v1';
 const REACTION_MARKER_PREFIX='[[MIHBARA_REACTIONS:';
-let curClass='all', nFlt='all';
+let curClass='all', nFlt='all', searchQuery='';
 const noticeStore={};
+
+function safeImageUrl(url){return window.MihbaraConfig?window.MihbaraConfig.safeImageUrl(url):String(url??'').trim();}
 
 function escapeHtml(s){return String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));}
 function makeLinks(t){return MihbaraReadMore.linkify(t,'ilink');}
@@ -1184,7 +1199,7 @@ function stripBannerMarker(value){
 function hasBannerMarker(notice){return String(notice?.det||'').includes(BANNER_MARKER);}
 function hasTickerOnlyMarker(notice){return String(notice?.det||'').includes(TICKER_ONLY_MARKER);}
 function isCalendarTask(n){return Boolean(MihbaraMeta.read(n).due);}
-function getReactionMarker(notice){return String(notice?.det||'').match(/\\[\\[MIHBARA_REACTIONS:[^\\]]*\\]\\]/)?.[0]||'';}
+function getReactionMarker(notice){return String(notice?.det||'').match(/\[\[MIHBARA_REACTIONS:[^\]]*\]\]/)?.[0]||'';}
 function getReactionCounts(notice){
   const marker=getReactionMarker(notice),match=marker.match(/^\[\[MIHBARA_REACTIONS:([^\]]*)\]\]$/),counts={};
   if(!match)return counts;
@@ -1277,7 +1292,8 @@ function renderAnnouncementPopup(d){
   list.innerHTML=ads.map(n=>{
     const type=TN[n.type]||{label:'إعلان',icon:'📣'};
     const details=stripBannerMarker(n.det);
-    return '<article class="announcement-entry"><div class="announcement-entry-head"><span class="announcement-kind">'+type.icon+' '+escapeHtml(type.label)+' · '+escapeHtml(CN[n.cls]||n.cls||'عام')+'</span><time class="announcement-date">'+escapeHtml(formatCommentDate(n.date||''))+'</time></div><h3 class="announcement-title">'+makeLinks(displayNoticeTitle(n.title)||'إعلان')+'</h3>'+MihbaraReadMore.render(details,'announcement-'+n.id,'announcement-details',makeLinks)+(n.img?'<img class="announcement-image" src="'+escapeHtml(n.img)+'" alt="مرفق الإعلان" loading="lazy">':'')+'</article>';
+    const imgSrc=safeImageUrl(n.img);
+    return '<article class="announcement-entry"><div class="announcement-entry-head"><span class="announcement-kind">'+type.icon+' '+escapeHtml(type.label)+' · '+escapeHtml(CN[n.cls]||n.cls||'عام')+'</span><time class="announcement-date">'+escapeHtml(formatCommentDate(n.date||''))+'</time></div><h3 class="announcement-title">'+makeLinks(displayNoticeTitle(n.title)||'إعلان')+'</h3>'+MihbaraReadMore.render(details,'announcement-'+n.id,'announcement-details',makeLinks)+(imgSrc?'<img class="announcement-image" src="'+escapeHtml(imgSrc)+'" alt="مرفق الإعلان" loading="lazy">':'')+'</article>';
   }).join('');
   modal.hidden=false;document.body.classList.add('announcement-open');
   requestAnimationFrame(()=>modal.querySelector('.announcement-close')?.focus());
@@ -1307,7 +1323,8 @@ function renderTicker(d){
   requestAnimationFrame(()=>startTickerMotion(true));
 }
 
-function renderNotices(d){const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>لا توجد تحديثات لهذه الشعبة حالياً</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:n.img||''};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${i*0.04}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${n.img?`<img src="${n.img}" class="notice-img" alt="مرفق" loading="lazy" data-img-src="${n.img}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
+function matchesNoticeSearch(n,q){if(!q)return true;const hay=(displayNoticeTitle(n.title)+' '+stripBannerMarker(n.det)).toLowerCase();return hay.includes(q);}
+function renderNotices(d){const q=searchQuery.trim().toLowerCase();const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${i*0.04}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
 
 
 function renderCommentList(comments){
@@ -1411,6 +1428,18 @@ document.addEventListener('click',e=>{const button=e.target.closest('.reaction-b
 document.addEventListener('submit',e=>{const form=e.target.closest('.comment-form');if(form){e.preventDefault();submitNoticeComment(form);}});
 document.addEventListener('click',e=>{const copyBtn=e.target.closest('.btn-copy');if(copyBtn){copyNotice(copyBtn.dataset.id);return;}const shareBtn=e.target.closest('.btn-share');if(shareBtn){shareNotice(shareBtn.dataset.id);return;}const img=e.target.closest('.notice-img');if(img&&img.dataset.imgSrc){document.getElementById('fullImg').src=img.dataset.imgSrc;document.getElementById('imgModal').classList.add('open');}});
 document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.target.closest('.ctab');if(tab&&tab.dataset.class)setClass(tab.dataset.class);});
+(function(){
+  const input=document.getElementById('noticeSearch'),clearBtn=document.getElementById('noticeSearchClear');
+  if(!input)return;
+  const applySearch=()=>{
+    searchQuery=input.value||'';
+    if(clearBtn)clearBtn.hidden=!searchQuery.trim();
+    const cached=JSON.parse(localStorage.getItem(STORE_KEY)||'null');
+    if(cached)renderNotices(cached);
+  };
+  input.addEventListener('input',applySearch);
+  if(clearBtn)clearBtn.addEventListener('click',()=>{input.value='';applySearch();input.focus();});
+})();
 
 (function(){const hdr=document.getElementById('mainHeader');let lastY=window.scrollY,ticking=false;function onScroll(){const y=window.scrollY;if(y>80){if(y>lastY+5)hdr.classList.add('header-hidden');else if(lastY>y+5)hdr.classList.remove('header-hidden');}else{hdr.classList.remove('header-hidden');}lastY=y;ticking=false;}window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(onScroll);ticking=true;}},{passive:true});})();
 
