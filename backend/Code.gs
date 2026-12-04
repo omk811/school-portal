@@ -6,6 +6,44 @@ const REACTIONS = ['like', 'love', 'thanks', 'applause', 'star'];
 const BANNER_MARKER = '[[MIHBARA_FEATURED_BANNER]]';
 const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 const REACTION_PREFIX = '[[MIHBARA_REACTIONS:';
+const PUBLIC_CACHE_KEY = 'MIHBARA_PUBLIC_DATA_V1';
+const PUBLIC_CACHE_TTL_SEC = 60;
+const AUTH_MAX_FAILS = 5;
+const AUTH_LOCK_SEC = 600;
+const HASH_ITERATIONS = 500;
+
+function safeText_(value) {
+  const s = String(value == null ? '' : value);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
+function getScriptCache_() {
+  try {
+    return typeof CacheService !== 'undefined' ? CacheService.getScriptCache() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function invalidatePublicCache_() {
+  const cache = getScriptCache_();
+  if (!cache) return;
+  try { cache.remove(PUBLIC_CACHE_KEY); } catch (e) {}
+}
+
+function checkRateLimit_(bucket, maxRequests, windowSec) {
+  const cache = getScriptCache_();
+  if (!cache) return true;
+  const key = 'RL_' + bucket;
+  try {
+    const current = Number(cache.get(key) || '0');
+    if (current >= maxRequests) return false;
+    cache.put(key, String(current + 1), windowSec);
+    return true;
+  } catch (e) {
+    return true;
+  }
+}
 
 function doGet(e) { return handleRequest(e, false); }
 function doPost(e) { return handleRequest(e, true); }
@@ -61,6 +99,13 @@ function json(value) {
 }
 
 function loadPublicData() {
+  const cache = getScriptCache_();
+  if (cache) {
+    try {
+      const cached = cache.get(PUBLIC_CACHE_KEY);
+      if (cached) return JSON.parse(cached);
+    } catch (e) {}
+  }
   const all = readSheets();
   const notices = all.notices.filter(function(n) { return noticeVisible_(n.det); });
   const visibleIds = new Set(notices.map(function(n) { return String(n.id); }));
@@ -68,7 +113,14 @@ function loadPublicData() {
     const match = String(q.student || '').match(/^@post:(\d+)$/);
     return match && visibleIds.has(match[1]);
   });
-  return { status: 'success', data: { notices: notices, queries: comments } };
+  const response = { status: 'success', data: { notices: notices, queries: comments } };
+  if (cache) {
+    try {
+      const encoded = JSON.stringify(response);
+      if (encoded.length < 95000) cache.put(PUBLIC_CACHE_KEY, encoded, PUBLIC_CACHE_TTL_SEC);
+    } catch (e) {}
+  }
+  return response;
 }
 
 function loadTeacherData() {
@@ -109,14 +161,35 @@ function readSheets() {
 }
 
 function authLogin(password) {
+  const cache = getScriptCache_();
+  if (cache) {
+    const lockUntil = Number(cache.get('AUTH_LOCK_UNTIL') || '0');
+    if (lockUntil > Date.now()) {
+      return {
+        status: 'error',
+        code: 'TOO_MANY_ATTEMPTS',
+        message: 'تم تعليق تسجيل الدخول مؤقتاً بسبب محاولات متكررة. حاول بعد 10 دقائق.'
+      };
+    }
+  }
   const props = PropertiesService.getScriptProperties();
   const hash = props.getProperty('ADMIN_PASSWORD_HASH');
   const salt = props.getProperty('ADMIN_PASSWORD_SALT');
   if (!hash || !salt || !props.getProperty('TOKEN_SIGNING_SECRET')) {
     return { status: 'error', code: 'SETUP_REQUIRED', message: 'Run setupSecurity() in Apps Script first.' };
   }
-  if (!constantTimeEqual(hashPassword(password, salt), hash)) {
+  if (!verifyPasswordHash_(password, salt, hash)) {
+    if (cache) {
+      const fails = Number(cache.get('AUTH_FAIL_COUNT') || '0') + 1;
+      cache.put('AUTH_FAIL_COUNT', String(fails), AUTH_LOCK_SEC);
+      if (fails >= AUTH_MAX_FAILS) {
+        cache.put('AUTH_LOCK_UNTIL', String(Date.now() + AUTH_LOCK_SEC * 1000), AUTH_LOCK_SEC);
+      }
+    }
     return { status: 'error', code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' };
+  }
+  if (cache) {
+    try { cache.removeAll(['AUTH_FAIL_COUNT', 'AUTH_LOCK_UNTIL']); } catch (e) {}
   }
   const version = Number(props.getProperty('AUTH_VERSION') || '1');
   const payload = b64url(JSON.stringify({
@@ -148,6 +221,31 @@ function verifyToken(token) {
 function hashPassword(password, salt) {
   const pepper = PropertiesService.getScriptProperties().getProperty('PASSWORD_PEPPER');
   return b64url(Utilities.computeHmacSha256Signature(salt + '|' + password, pepper));
+}
+
+function hashPasswordV2_(password, salt) {
+  const pepper = PropertiesService.getScriptProperties().getProperty('PASSWORD_PEPPER');
+  let digest = b64url(Utilities.computeHmacSha256Signature(salt + '|' + password, pepper));
+  for (let i = 1; i < HASH_ITERATIONS; i++) {
+    digest = b64url(Utilities.computeHmacSha256Signature(digest + '|' + salt, pepper));
+  }
+  return 'v2:' + HASH_ITERATIONS + ':' + digest;
+}
+
+function verifyPasswordHash_(password, salt, storedHash) {
+  const expected = String(storedHash || '');
+  if (expected.indexOf('v2:') === 0) {
+    const parts = expected.split(':');
+    const rounds = Number(parts[1]);
+    if (!Number.isInteger(rounds) || rounds < 1 || rounds > 5000 || !parts[2]) return false;
+    const pepper = PropertiesService.getScriptProperties().getProperty('PASSWORD_PEPPER');
+    let digest = b64url(Utilities.computeHmacSha256Signature(salt + '|' + password, pepper));
+    for (let i = 1; i < rounds; i++) {
+      digest = b64url(Utilities.computeHmacSha256Signature(digest + '|' + salt, pepper));
+    }
+    return constantTimeEqual('v2:' + rounds + ':' + digest, expected);
+  }
+  return constantTimeEqual(hashPassword(password, salt), expected);
 }
 
 function b64url(value) {
@@ -182,7 +280,7 @@ function setupSecurity() {
     ADMIN_PASSWORD_SALT: salt,
     AUTH_VERSION: '1'
   });
-  props.setProperty('ADMIN_PASSWORD_HASH', hashPassword(temporaryPassword, salt));
+  props.setProperty('ADMIN_PASSWORD_HASH', hashPasswordV2_(temporaryPassword, salt));
   removeLegacyPassword_();
   Logger.log('Temporary teacher password (copy privately): ' + temporaryPassword);
 }
@@ -205,7 +303,7 @@ function changePassword(newPassword) {
   const salt = Utilities.getUuid() + Utilities.getUuid();
   props.setProperties({
     ADMIN_PASSWORD_SALT: salt,
-    ADMIN_PASSWORD_HASH: hashPassword(password, salt),
+    ADMIN_PASSWORD_HASH: hashPasswordV2_(password, salt),
     AUTH_VERSION: String(Number(props.getProperty('AUTH_VERSION') || '1') + 1)
   });
   return { status: 'success', message: 'Password changed. Sign in again.' };
@@ -225,7 +323,7 @@ function saveNotices(noticesJson) {
   if (!sheet) throw new Error('Notices sheet is missing');
   const last = sheet.getLastRow();
   const rows = notices.map(function(n) {
-    return [n.id, n.type, n.cls, n.title, n.det || '', n.date || '', n.img || ''];
+    return [n.id, n.type, n.cls, safeText_(n.title || ''), safeText_(n.det || ''), n.date || '', n.img || ''];
   });
   // Validate the complete batch before changing any existing notice.
   rows.forEach(validateNoticeCells_);
@@ -241,6 +339,7 @@ function saveNotices(noticesJson) {
     return Number(n.id) || 0;
   })) : 100;
   updateSetting('nId', maxId + 1);
+  invalidatePublicCache_();
   return { status: 'success' };
 }
 
@@ -253,7 +352,8 @@ function saveQueries(queriesJson) {
   if (last > 1) sheet.deleteRows(2, last - 1);
   if (queries.length) {
     const rows = queries.map(function(q) {
-      return [q.id, q.name, q.student, q.cls, q.msg, q.date, q.status || 'new', q.reply || ''];
+      const student = /^@post:\d+$/.test(String(q.student || '')) ? String(q.student) : safeText_(q.student || '');
+      return [q.id, safeText_(q.name || ''), student, q.cls, safeText_(q.msg || ''), q.date, q.status || 'new', safeText_(q.reply || '')];
     });
     sheet.getRange(2, 1, rows.length, 8).setValues(rows);
   }
@@ -261,10 +361,14 @@ function saveQueries(queriesJson) {
     return Number(q.id) || 0;
   })) : 100;
   updateSetting('qId', maxId + 1);
+  invalidatePublicCache_();
   return { status: 'success' };
 }
 
 function addComment(p) {
+  if (!checkRateLimit_('COMMENT', 20, 60)) {
+    return { status: 'error', code: 'RATE_LIMITED', message: 'يرجى الانتظار قليلاً قبل إرسال تعليق جديد.' };
+  }
   const name = String(p.name || '').trim();
   const cls = String(p.cls || '');
   const msg = String(p.msg || '').trim();
@@ -283,11 +387,15 @@ function addComment(p) {
   const date = Utilities.formatDate(new Date(), 'Asia/Muscat', 'dd/MM/yyyy HH:mm');
   const q = { id: id, name: name, student: '@post:' + noticeId, cls: cls,
     msg: msg, date: date, status: 'new', reply: '' };
-  sheet.appendRow([q.id, q.name, q.student, q.cls, q.msg, q.date, q.status, q.reply]);
+  sheet.appendRow([q.id, safeText_(q.name), q.student, q.cls, safeText_(q.msg), q.date, q.status, q.reply]);
+  invalidatePublicCache_();
   return { status: 'success', comment: q };
 }
 
 function reactNotice(p) {
+  if (!checkRateLimit_('REACT', 60, 60)) {
+    return { status: 'error', code: 'RATE_LIMITED', message: 'يرجى المحاولة بعد لحظات.' };
+  }
   const noticeId = String(p.noticeId || '');
   const reaction = String(p.reaction || '');
   const previous = String(p.previous || '');
@@ -313,7 +421,8 @@ function reactNotice(p) {
     }).filter(Boolean).join(';');
     const marker = markerData ? REACTION_PREFIX + markerData + ']]' : '';
     const details = det.replace(/\[\[MIHBARA_REACTIONS:[^\]]*\]\]/g, '').trim();
-    sheet.getRange(i + 1, 5).setValue([details, marker].filter(Boolean).join('\n'));
+    sheet.getRange(i + 1, 5).setValue(safeText_([details, marker].filter(Boolean).join('\n')));
+    invalidatePublicCache_();
     return { status: 'success' };
   }
   return { status: 'error', message: 'Notice not found' };
@@ -324,7 +433,8 @@ function updateQuery(id, status, reply) {
   const data = sheet.getDataRange().getValues();
   for (let i = 1; i < data.length; i++) if (String(data[i][0]) === String(id)) {
     sheet.getRange(i + 1, 7).setValue(status);
-    sheet.getRange(i + 1, 8).setValue(reply);
+    sheet.getRange(i + 1, 8).setValue(safeText_(reply || ''));
+    invalidatePublicCache_();
     return { status: 'success' };
   }
   return { status: 'error', message: 'Query not found' };
@@ -335,6 +445,7 @@ function deleteNotice(id) {
   const data = sheet.getDataRange().getValues();
   for (let i = 1; i < data.length; i++) if (String(data[i][0]) === String(id)) {
     sheet.deleteRow(i + 1);
+    invalidatePublicCache_();
     return { status: 'success' };
   }
   return { status: 'error', message: 'Notice not found' };
@@ -345,6 +456,7 @@ function deleteQuery(id) {
   const data = sheet.getDataRange().getValues();
   for (let i = 1; i < data.length; i++) if (String(data[i][0]) === String(id)) {
     sheet.deleteRow(i + 1);
+    invalidatePublicCache_();
     return { status: 'success' };
   }
   return { status: 'error', message: 'Query not found' };
@@ -421,8 +533,7 @@ function saveNoticeItem_(raw) {
   const date=index>0?rows[index][5]:Utilities.formatDate(new Date(),'Asia/Muscat','dd/MM/yyyy HH:mm');
   const image=String(n.img||'');
   // Plain text titles/details, including text that begins with spreadsheet formula syntax.
-  const safeText=function(s){return /^[=+\-@]/.test(s)?"'"+s:s;};
-  const record=[id,type,cls,safeText(title),safeText(det),date,image];
+  const record=[id,type,cls,safeText_(title),safeText_(det),date,image];
   validateNoticeCells_(record); // قبل إدراج أي صف أو تعديل سجل قائم
   if(index>0)sheet.getRange(index+1,1,1,7).setValues([record]);
   else {
@@ -430,5 +541,16 @@ function saveNoticeItem_(raw) {
     sheet.getRange(2,1,1,7).setValues([record]);
     updateSetting('nId',Number(id)+1);
   }
+  invalidatePublicCache_();
   return {status:'success',id:id};
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    safeText_: safeText_,
+    constantTimeEqual: constantTimeEqual,
+    noticeVisible_: noticeVisible_,
+    validateNoticeCells_: validateNoticeCells_,
+    checkRateLimit_: checkRateLimit_
+  };
 }
