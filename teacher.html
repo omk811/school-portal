@@ -339,7 +339,7 @@ a { text-decoration: none; color: inherit; }
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
 <style>#mihSchedule .mh-time,#mhPrintSheet .mh-time{direction:rtl;white-space:normal}</style>
-</head>
+<style>.mh-work-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.mh-work-tools input{flex:1 1 180px;min-width:0;min-height:44px;border:1px solid #b7cfc1;border-radius:9px;padding:8px;font:inherit}.mh-work-tools label,.mh-work-tools span{font-size:.85rem}.mh-reply-state{display:inline-block;font-size:.75rem;color:#145b50;background:#eef5ef;padding:3px 8px;border-radius:6px}.comment-admin-text,.notice-det{overflow-wrap:anywhere}@media(max-width:900px){.filter-btn,.class-tab,.comment-reply-box button,.mh-work-tools button{min-height:44px}.comment-reply-box textarea,.m-input,.m-select,.m-textarea{font-size:16px!important}.mh-work-tools label{flex-basis:100%}}</style></head>
 <body class="mh-teacher">
 
 <div id="splash">
@@ -495,9 +495,9 @@ a { text-decoration: none; color: inherit; }
               <button class="filter-btn" data-flt="alert" onclick="setFilter('alert')">🔔 تنبيهات</button>
               <button class="filter-btn" data-flt="announcement" onclick="setFilter('announcement')">📣 إعلانات</button>
               <button class="filter-btn" data-flt="tasks" onclick="setFilter('tasks')">📅 مهام التقويم</button>
-              <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button>
+              <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button><button class="filter-btn" data-flt="unanswered" onclick="setFilter('unanswered')">بانتظار الرد</button>
             </div>
-            <div id="noticesList"></div>
+            <div class="mh-work-tools"><label for="mhTeacherSearch">بحث في المنشورات</label><input id="mhTeacherSearch" type="search" placeholder="عنوان أو كلمة من التفاصيل" autocomplete="off" oninput="renderNotices()"><button type="button" class="mh-button" onclick="document.getElementById('mhTeacherSearch').value='';renderNotices()">مسح</button><span id="mhTeacherCount" role="status"></span></div><div id="noticesList"></div>
           </div>
         </div>
         <div class="card comment-admin" id="mhJumpComments" hidden>
@@ -692,8 +692,9 @@ async function apiPost(action, params={}, token){
   const body=new URLSearchParams({action});
   Object.entries(params).forEach(([key,value])=>body.set(key,typeof value==='object'?JSON.stringify(value):String(value)));
   if(authToken)body.set('token',authToken);
-  const response=await fetch(API,{method:'POST',body});
-  const result=await response.json();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  let response,result;
+  try{response=await fetch(API,{method:'POST',body,signal:controller.signal,cache:'no-store'});result=await response.json();}catch(e){throw Error(e.name==='AbortError'?'انتهت مهلة الاتصال؛ حدّث القائمة قبل إعادة الحفظ للتحقق من النتيجة.':'تعذر الاتصال بالخادم');}finally{clearTimeout(timer);}
   if(!response.ok||result.status!=='success'){
     const error=new Error(result.message||'تعذر الاتصال بالخادم');error.code=result.code||'';throw error;
   }
@@ -728,7 +729,7 @@ function handleLogout() {
   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(STORE_KEY);
   document.getElementById('appShell').classList.remove('show');
   document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('pwdInput').value='';appData=null;commentDrafts.clear();commentPending.clear();
+  document.getElementById('pwdInput').value='';document.getElementById('mhTeacherSearch').value='';document.getElementById('noticesList').replaceChildren();document.getElementById('commentsList').replaceChildren();closeModal(true);appData=null;commentDrafts.clear();commentPending.clear();
 }
 
 // ── Data ──
@@ -761,9 +762,12 @@ function setFilter(flt) {
 }
 function getFiltered() {
   if (!appData) return [];
-  const commented=noticeFilter==='comments'?new Set(visibleParentComments().map(commentNoticeId)):null;
+  const commented=['comments','unanswered'].includes(noticeFilter)?new Set(visibleParentComments().filter(q=>noticeFilter!=='unanswered'||!String(q.reply||'').trim()).map(commentNoticeId)):null;
+  const norm=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي');
+  const words=norm(document.getElementById('mhTeacherSearch').value).trim().split(/\s+/).filter(Boolean);
   return (appData.notices || []).filter(n =>
     (selectedClass === 'all' || n.cls === 'all' || n.cls === selectedClass) &&
+    words.every(w=>norm(displayNoticeTitle(n.title)+' '+stripBannerMarker(n.det)).includes(w)) &&
     (noticeFilter==='tasks'?isCalendarTask(n):commented?commented.has(String(n.id)):!isCalendarTask(n)&&(noticeFilter==='all'||n.type===noticeFilter))
   );
 }
@@ -786,8 +790,9 @@ function render() {
 function renderNotices() {
   const el = document.getElementById('noticesList');
   const list = MihbaraMeta.order(getFiltered());
+  document.getElementById('mhTeacherCount').textContent=MihbaraDate.digits(list.length)+' منشور';
   if (!list.length) {
-    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>${noticeFilter==='comments'?'لا توجد منشورات عليها تعليقات لهذه الشعبة':noticeFilter==='tasks'?'لا توجد مهام لهذه الشعبة':'لا توجد ملاحظات في هذا القسم'}</p></div>`;
+    el.innerHTML = `<div class="list-empty"><i class="fa fa-file-alt"></i><p>${noticeFilter==='unanswered'?'لا توجد منشورات بانتظار الرد':noticeFilter==='comments'?'لا توجد منشورات عليها تعليقات لهذه الشعبة':noticeFilter==='tasks'?'لا توجد مهام لهذه الشعبة':'لا توجد ملاحظات في هذا القسم'}</p></div>`;
     renderComments();
     return;
   }
@@ -894,7 +899,7 @@ function commentNoticeId(q){
 }
 function visibleParentComments(){
   return (appData?.queries||[]).filter(q=>selectedClass==='all'||q.cls==='all'||q.cls===selectedClass)
-    .slice().sort((a,b)=>Number(b.id)-Number(a.id));
+    .slice().sort((a,b)=>Number(Boolean(String(a.reply||'').trim()))-Number(Boolean(String(b.reply||'').trim()))||Number(b.id)-Number(a.id));
 }
 function rememberCommentDraft(id,value){commentDrafts.set(String(id),value);}
 function renderParentComment(q,unlinked=false){
@@ -904,7 +909,7 @@ function renderParentComment(q,unlinked=false){
   return `<article class="comment-admin-item" data-comment-id="${id}">
     <div class="comment-admin-meta"><strong>${escHtml(q.name || 'ولي أمر')}</strong><span>${escHtml(CLASS_NAMES[q.cls] || q.cls || '')} · ${escHtml(formatCommentDate(q.date))}</span></div>
     ${unlinked?`<div class="comment-topic">حول: ${escHtml(displayNoticeTitle(q.noticeTitle) || 'تعليق قديم أو منشور غير متاح')}</div><form class="comment-link-form" onsubmit="linkCommentToNotice(event,${id})"><select required aria-label="اختر الموضوع" ${pending?'disabled':''}><option value="">اربط التعليق بموضوع</option>${options}</select><button type="submit" ${pending?'disabled':''}>ربط التعليق</button></form>`:''}
-    <div class="comment-admin-text">${makeLinks(q.msg || '')}</div>
+    <div class="comment-admin-text">${makeLinks(q.msg || '')}</div><span class="mh-reply-state">${q.reply?'تم الرد':'بانتظار الرد'}</span>
     ${q.reply?`<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(q.reply)}</div>`:''}
     <form class="comment-reply-box" onsubmit="sendCommentReply(event,${id})">
       <textarea maxlength="500" aria-label="رد الأستاذ" placeholder="اكتب ردك ليظهر أسفل التعليق" oninput="rememberCommentDraft(${id},this.value)" ${pending?'disabled':''}>${escHtml(draft)}</textarea>
@@ -934,7 +939,7 @@ function renderComments(){
   document.getElementById('commentsCount').textContent=`${unlinked.length} تعليق`;
   orphanList.innerHTML=unlinked.map(q=>renderParentComment(q,true)).join('');
 }
-function refreshCommentLayout(){if(!appData)return;if(noticeFilter==='comments')renderNotices();else renderComments();}
+function refreshCommentLayout(){if(!appData)return;if(['comments','unanswered'].includes(noticeFilter))renderNotices();else renderComments();}
 
 async function sendCommentReply(event,id){
   event.preventDefault();
@@ -1027,7 +1032,7 @@ function openModal(id=null,asTask=false) {
   if(id!==null&&!n){toast('تعذر العثور على المنشور','warn');return;}
   editingNoticeId=n?n.id:null;
   const get=id=>document.getElementById(id),m=MihbaraMeta.read(n||{});taskMode=Boolean(asTask||m.due);
-  get('mhModalTitle').textContent=n?'تعديل المنشور':'إضافة ملاحظة جديدة';
+  get('mhModalTitle').textContent=n?'تعديل المنشور':taskMode?'إضافة مهمة للتقويم':'إضافة ملاحظة جديدة';
   get('m-title').value=n?displayNoticeTitle(n.title):'';get('m-det').value=n?stripBannerMarker(n.det):'';
   get('m-type').value=n?n.type:'homework';get('m-class').value=n?n.cls:selectedClass;
   get('m-publish').value=m.publish>Date.now()?MihbaraMeta.toInput(m.publish):'';
