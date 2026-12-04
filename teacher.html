@@ -330,11 +330,11 @@ a { text-decoration: none; color: inherit; }
 .mh-text-preview[hidden],.mh-text-full[hidden]{display:none!important}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261204ui">
+<link rel="stylesheet" href="identity.css?v=20261204complete">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
-<script defer src="timetable-data.js?v=20261127b"></script>
+<script defer src="timetable-data.js?v=20261202a"></script>
 <script defer src="schedule.js?v=20261201a"></script>
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
@@ -407,7 +407,7 @@ a { text-decoration: none; color: inherit; }
 
   <main class="main">
 
-    <nav class="mh-jump" aria-label="التنقل السريع"><a href="#mihSchedule" onclick="window.MihbaraSchedule?.open()">الجدول الدراسي</a><a href="#mhJumpNotices" onclick="setFilter('tasks')">إدارة المهام</a><a href="calendar.html" target="_blank" rel="noopener noreferrer">تقويم المهام</a><a href="#mhJumpBanner">الإعلانات</a><a href="#mhJumpNotices" onclick="setFilter('all')">الملاحظات</a><a href="#mhJumpNotices" onclick="setFilter('comments')">التعليقات</a><a href="#mhJumpSettings">الإعدادات</a></nav>
+    <nav class="mh-jump mh-workspace-nav" aria-label="أقسام لوحة المعلم"><button type="button" data-workspace="overview" aria-pressed="true">نظرة عامة</button><button type="button" data-workspace="notices" aria-pressed="false">الملاحظات</button><button type="button" data-workspace="tasks" aria-pressed="false">المهام</button><button type="button" data-workspace="comments" aria-pressed="false">التعليقات</button><button type="button" data-workspace="banner" aria-pressed="false">الإعلانات</button><button type="button" data-workspace="settings" aria-pressed="false">الإعدادات</button><a href="calendar.html" target="_blank" rel="noopener noreferrer">فتح التقويم</a></nav>
     <section id="mihSchedule" class="mh-schedule" data-mode="teacher" aria-labelledby="mhTitle">
   <div class="mh-heading"><div><h2 id="mhTitle">الحصة المجدولة الآن والجدول الدراسي</h2></div><div class="mh-clockbox"><time id="mhClock" dir="rtl">--:--</time><small id="mhDate">توقيت عُمان</small></div></div>
   <div id="mhPhase" class="mh-phase" aria-live="polite">جاري تحديد التوقيت…</div>
@@ -514,7 +514,7 @@ a { text-decoration: none; color: inherit; }
 
       <div class="content-side">
         <div class="sticky-side">
-          <div class="card">
+          <div class="card" id="mhClassOverview">
             <div class="card-head">
               <div class="card-title">
                 <div class="card-icon blue"><i class="fa fa-graduation-cap"></i></div>
@@ -810,7 +810,7 @@ function renderNotices() {
       ${noticeMetaBadges(n)}
       <div class="mh-edit-row"><button type="button" class="mh-button" onclick="editNotice(${Number(n.id)})"><i class="fa fa-pen"></i> تعديل</button></div>
       ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',makeLinks)}
-      ${(() => { const safeSrc = window.MihbaraConfig ? window.MihbaraConfig.safeImageUrl(n.img) : (n.img || ''); return safeSrc ? `<img class="notice-img" src="${escHtml(safeSrc)}" loading="lazy" alt="مرفق الملاحظة">` : ''; })()}
+      ${(() => { const safeSrc = window.MihbaraConfig ? window.MihbaraConfig.safeImageUrl(n.img) : (n.img || ''); return safeSrc ? `<img class="notice-img" src="${escHtml(safeSrc)}" loading="lazy" decoding="async" alt="مرفق الملاحظة">` : ''; })()}
       ${renderNoticeReactions(n)}
       <section class="notice-comments" data-notice-comments="${escHtml(String(n.id))}" aria-label="تعليقات أولياء الأمور" hidden></section>
     </div>`).join('');
@@ -1190,6 +1190,20 @@ window.addEventListener('DOMContentLoaded',()=>{
     window.scrollTo({top:0,left:0,behavior:reduced?'instant':'smooth'});
   });
   update();
+})();
+</script>
+<script>
+(() => {
+ const nav=document.querySelector('.mh-workspace-nav'),main=document.querySelector('main.main');
+ if(!nav||!main)return;
+ const select=(mode)=>{
+  main.dataset.workspace=mode;
+  nav.querySelectorAll('[data-workspace]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspace===mode)));
+  if(['notices','tasks','comments'].includes(mode))setFilter({notices:'all',tasks:'tasks',comments:'comments'}[mode]);
+  if(mode==='overview')window.MihbaraSchedule?.open?.();
+ };
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-workspace]');if(b)select(b.dataset.workspace)});
+ main.dataset.workspace='overview';
 })();
 </script>
 </body>
