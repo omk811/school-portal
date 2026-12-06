@@ -1017,7 +1017,7 @@ body.comment-dialog-open{overflow:hidden}
 .notice-search-clear[hidden]{display:none}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261204complete">
+<link rel="stylesheet" href="identity.css?v=20261206mobile">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
@@ -1039,7 +1039,7 @@ body.comment-dialog-open{overflow:hidden}
       </div>
       <div class="header-actions">
         <div id="hdate"></div>
-        <button class="icon-btn" id="refreshBtn" onclick="manualRefresh()" title="تحديث">
+        <button class="icon-btn" id="refreshBtn" onclick="manualRefresh()" title="تحديث" aria-label="تحديث الملاحظات">
           <i class="fa fa-rotate" id="refreshIcon"></i>
         </button>
         <a href="teacher.html" class="hbtn-link"><i class="fa fa-lock" style="font-size:.68rem"></i> المعلم</a>
@@ -1107,10 +1107,10 @@ body.comment-dialog-open{overflow:hidden}
         </div>
         <div class="filter-pills">
           <button class="pill active" onclick="flt('all',this)">الكل</button>
-          <button class="pill" onclick="flt('homework',this)">📝 واجبات</button>
-          <button class="pill" onclick="flt('activity',this)">🎯 أنشطة</button>
-          <button class="pill" onclick="flt('alert',this)">🔔 تنبيهات</button>
-          <button class="pill" onclick="flt('announcement',this)">📣 إعلانات</button>
+          <button class="pill" onclick="flt('homework',this)"><span class="mh-filter-icon" aria-hidden="true">📝 </span>واجبات</button>
+          <button class="pill" onclick="flt('activity',this)"><span class="mh-filter-icon" aria-hidden="true">🎯 </span>أنشطة</button>
+          <button class="pill" onclick="flt('alert',this)"><span class="mh-filter-icon" aria-hidden="true">🔔 </span>تنبيهات</button>
+          <button class="pill" onclick="flt('announcement',this)"><span class="mh-filter-icon" aria-hidden="true">📣 </span>إعلانات</button>
         </div>
         <div id="nList">
           <div class="skel-card">
@@ -1130,7 +1130,7 @@ body.comment-dialog-open{overflow:hidden}
   </main>
 
 </div>
-<nav class="mh-public-nav mh-nav-mobile" aria-label="التنقل الرئيسي"><a href="index.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>الملاحظات</span></a><a href="schedule.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2m3 0h2"/></svg><span>الجدول الدراسي</span></a><a href="calendar.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg><span>تقويم المهام</span></a><a href="links.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 1l4-4a4 4 0 0 0-6-6l-2 2m2 5a4 4 0 0 0-6-1l-4 4a4 4 0 0 0 6 6l2-2"/></svg><span>الروابط المفيدة</span></a></nav>
+<nav class="mh-public-nav mh-nav-mobile" aria-label="التنقل الرئيسي"><a href="index.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>الملاحظات</span></a><a href="schedule.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2m3 0h2"/></svg><span>الجدول</span></a><a href="calendar.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg><span>المهام</span></a><a href="links.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 1l4-4a4 4 0 0 0-6-6l-2 2m2 5a4 4 0 0 0-6-1l-4 4a4 4 0 0 0 6 6l2-2"/></svg><span>المصادر</span></a></nav>
 
 <div class="overlay" id="imgModal" onclick="this.classList.remove('open')">
   <img id="fullImg" src="" alt="صورة مكبرة">
