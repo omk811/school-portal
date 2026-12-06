@@ -339,7 +339,7 @@ a { text-decoration: none; color: inherit; }
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
 <style>#mihSchedule .mh-time,#mhPrintSheet .mh-time{direction:rtl;white-space:normal}</style>
-<style>.mh-work-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.mh-work-tools input{flex:1 1 180px;min-width:0;min-height:44px;border:1px solid #b7cfc1;border-radius:9px;padding:8px;font:inherit}.mh-work-tools label,.mh-work-tools span{font-size:.85rem}.mh-reply-state{display:inline-block;font-size:.75rem;color:#145b50;background:#eef5ef;padding:3px 8px;border-radius:6px}.comment-admin-text,.notice-det{overflow-wrap:anywhere}@media(max-width:900px){.filter-btn,.class-tab,.comment-reply-box button,.mh-work-tools button{min-height:44px}.comment-reply-box textarea,.m-input,.m-select,.m-textarea{font-size:16px!important}.mh-work-tools label{flex-basis:100%}}</style></head>
+<style>.mh-work-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.mh-work-tools input{flex:1 1 180px;min-width:0;min-height:44px;border:1px solid #b7cfc1;border-radius:9px;padding:8px;font:inherit}.mh-work-tools label,.mh-work-tools span{font-size:.85rem}.mh-reply-state{display:inline-block;font-size:.75rem;color:#145b50;background:#eef5ef;padding:3px 8px;border-radius:6px}.comment-admin-text,.notice-det{overflow-wrap:anywhere}@media(max-width:900px){.filter-btn,.class-tab,.comment-reply-box button,.mh-work-tools button{min-height:44px}.comment-reply-box textarea,.m-input,.m-select,.m-textarea{font-size:16px!important}.mh-work-tools label{flex-basis:100%}}</style><style>#mhStudents[hidden]{display:none!important}.mh-teacher main[data-workspace=students] .content-layout{display:none}.mh-roster-tools{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.mh-roster-tools label{flex:1 1 180px;display:grid;gap:5px;min-width:0}.mh-roster-tools input,.mh-roster-tools select{font:inherit;min-height:44px;border:1px solid #b7cfc1;border-radius:9px;padding:8px;width:100%}.mh-roster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin-top:12px}.mh-roster-item{border:1px solid #d4e1d9;border-radius:12px;padding:14px;min-width:0;overflow-wrap:anywhere}.mh-roster-item strong{display:block;color:#123c37}.mh-roster-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.mh-roster-actions a,.mh-roster-actions button{flex:1;min-height:44px;padding:7px;text-align:center;font:inherit;font-size:.83rem;border-radius:8px;background:#e8f2ec;color:#145b50;border:1px solid #b7cfc1;cursor:pointer;text-decoration:none}@media print{#mhStudents{display:none!important}}</style></head>
 <body class="mh-teacher">
 
 <div id="splash">
@@ -407,7 +407,8 @@ a { text-decoration: none; color: inherit; }
 
   <main class="main">
 
-    <nav class="mh-jump mh-workspace-nav" aria-label="أقسام لوحة المعلم"><button type="button" data-workspace="overview" aria-pressed="true">نظرة عامة</button><button type="button" data-workspace="notices" aria-pressed="false">الملاحظات</button><button type="button" data-workspace="tasks" aria-pressed="false">المهام</button><button type="button" data-workspace="comments" aria-pressed="false">التعليقات</button><button type="button" data-workspace="banner" aria-pressed="false">الإعلانات</button><button type="button" data-workspace="settings" aria-pressed="false">الإعدادات</button><a href="calendar.html" target="_blank" rel="noopener noreferrer">فتح التقويم</a></nav>
+    <nav class="mh-jump mh-workspace-nav" aria-label="أقسام لوحة المعلم"><button type="button" data-workspace="overview" aria-pressed="true">نظرة عامة</button><button type="button" data-workspace="notices" aria-pressed="false">الملاحظات</button><button type="button" data-workspace="tasks" aria-pressed="false">المهام</button><button type="button" data-workspace="comments" aria-pressed="false">التعليقات</button><button type="button" data-workspace="banner" aria-pressed="false">الإعلانات</button><button type="button" data-workspace="students" aria-pressed="false">سجل الطلبة</button><button type="button" data-workspace="settings" aria-pressed="false">الإعدادات</button><a href="calendar.html" target="_blank" rel="noopener noreferrer">فتح التقويم</a></nav>
+    <section id="mhStudents" class="card" hidden aria-labelledby="mhStudentsTitle"><div class="card-head"><div><h2 id="mhStudentsTitle">سجل الطلبة</h2><p>خاص بالمعلم · الخامس ١ و٢ و٣ · للقراءة فقط</p></div><button class="mh-button" id="mhStudentsRefresh" type="button">تحديث البيانات</button></div><div class="card-body"><p>تُجلب البيانات من بوابة سعد دون حفظها في المحبرة.</p><div class="mh-roster-tools"><label>الشعبة<select id="mhStudentsClass"><option value="all">جميع الشعب</option><option value="1">خامس ١</option><option value="2">خامس ٢</option><option value="3">خامس ٣</option></select></label><label>البحث باسم الطالب<input id="mhStudentsSearch" type="search" autocomplete="off" placeholder="اكتب اسم الطالب"></label></div><p id="mhStudentsStatus" role="status"></p><div id="mhStudentsList" class="mh-roster-list"></div></div></section>
     <section id="mihSchedule" class="mh-schedule" data-mode="teacher" aria-labelledby="mhTitle">
   <div class="mh-heading"><div><h2 id="mhTitle">الحصة المجدولة الآن والجدول الدراسي</h2></div><div class="mh-clockbox"><time id="mhClock" dir="rtl">--:--</time><small id="mhDate">توقيت عُمان</small></div></div>
   <div id="mhPhase" class="mh-phase" aria-live="polite">جاري تحديد التوقيت…</div>
@@ -725,6 +726,8 @@ function loginSuccess(data) {
 }
 
 function handleLogout() {
+  window.MihbaraRoster?.clear();
+  document.querySelector('[data-workspace="overview"]')?.click();
   window.MihbaraSchedule?.deactivate();
   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(STORE_KEY);
   document.getElementById('appShell').classList.remove('show');
@@ -1198,6 +1201,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  if(!nav||!main)return;
  const select=(mode)=>{
   main.dataset.workspace=mode;
+  window.MihbaraRoster?.select(mode==='students');
   nav.querySelectorAll('[data-workspace]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspace===mode)));
   if(['notices','tasks','comments'].includes(mode))setFilter({notices:'all',tasks:'tasks',comments:'comments'}[mode]);
   if(mode==='overview')window.MihbaraSchedule?.open?.();
@@ -1206,5 +1210,19 @@ window.addEventListener('DOMContentLoaded',()=>{
  main.dataset.workspace='overview';
 })();
 </script>
+<script>(() => {
+const box=document.getElementById('mhStudents'),list=document.getElementById('mhStudentsList'),status=document.getElementById('mhStudentsStatus'),cls=document.getElementById('mhStudentsClass'),search=document.getElementById('mhStudentsSearch'),refresh=document.getElementById('mhStudentsRefresh');
+let rows=[],generation=0,updated='';
+function node(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e;}
+function clear(){generation++;rows=[];updated='';box.hidden=true;list.replaceChildren();status.textContent='';search.value='';refresh.disabled=false;}
+function norm(s){return String(s).normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');}
+function render(){list.replaceChildren();const shown=rows.filter(r=>(cls.value==='all'||r.section===cls.value)&&norm(r.name).includes(norm(search.value.trim())));status.textContent='النتائج: '+shown.length+' / '+rows.length+' · آخر تحديث: '+updated;
+for(const r of shown){const card=node('article','');card.className='mh-roster-item';card.append(node('strong',r.name),node('p','خامس '+r.section));const phone=String(r.phone||'');
+if(phone.charAt(0)==='+'&&phone.length>=8&&phone.length<=16&&Array.from(phone.slice(1)).every(c=>c>='0'&&c<='9')){const number=node('bdi',phone);number.dir='ltr';card.append(number);const actions=node('div','');actions.className='mh-roster-actions';const call=node('a','اتصال');call.href='tel:'+phone;const wa=node('a','واتساب');wa.href='https://wa.me/'+phone.slice(1);wa.target='_blank';wa.rel='noopener noreferrer';const copy=node('button','نسخ الرقم');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(phone);toast('تم نسخ الرقم');}catch(e){toast('تعذر النسخ','warn');}};actions.append(call,wa,copy);card.append(actions);}else card.append(node('p','لا يوجد رقم صالح للتواصل'));list.append(card);}
+if(!shown.length)list.append(node('p','لا توجد نتائج بهذا الاختيار.'));}
+async function load(){const token=sessionStorage.getItem(TOKEN_KEY);if(!token){clear();return;}const run=++generation;rows=[];updated='';list.replaceChildren();refresh.disabled=true;status.textContent='جاري جلب السجل الخاص';try{const result=await apiPost('teacherStudents',{},token);if(run!==generation||box.hidden||sessionStorage.getItem(TOKEN_KEY)!==token)return;if(!Array.isArray(result.students))throw Error('Invalid response');rows=result.students.filter(r=>r&&['1','2','3'].includes(r.section)&&typeof r.name==='string');updated=new Date(result.updatedAt).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'});render();}catch(e){if(run!==generation)return;if(e.code==='AUTH_REQUIRED'){handleLogout();return;}status.textContent=e.message||'تعذر جلب السجل';}finally{if(run===generation)refresh.disabled=false;}}
+refresh.onclick=load;cls.onchange=()=>{if(updated)render();};search.oninput=()=>{if(updated)render();};window.addEventListener('pagehide',clear);window.addEventListener('pageshow',e=>{if(e.persisted)document.querySelector('[data-workspace="overview"]').click();});
+window.MihbaraRoster={clear,select(active){if(!active){clear();return;}box.hidden=false;cls.value=({'5A':'1','5B':'2','5C':'3'})[selectedClass]||'all';load();}};
+})();</script>
 </body>
 </html>

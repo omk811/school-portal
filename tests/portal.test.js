@@ -97,3 +97,11 @@ test('participation applyRecord records cycle edits, prevents duplicates, and su
   assert.equal(undone.version, 2);
   assert.equal(participation.progress(undone).total, 0);
 });
+
+test('private roster restricts classes and fields',()=>{
+ const got=backend.rosterRows_([[],['1','طالب افتراضي','الخامس','1','٩١٢٣٤٥٦٧'],['2','خارج النطاق','الخامس','4','91234567'],['3','خارج النطاق','السادس','1','91234567'],['4','بدون رقم','الخامس','2','javascript:alert(1)']]);
+ assert.equal(got.length,2);
+ assert.deepEqual(Object.keys(got[0]).sort(),['name','phone','section']);
+ assert.equal(got[0].phone,'+96891234567');
+ assert.equal(got[1].phone,'');
+});
