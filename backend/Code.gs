@@ -63,13 +63,15 @@ function handleRequest(e, isPost) {
     }
 
     const adminActions = ['teacherLoadData', 'saveNotices', 'saveQueries', 'updateQuery',
-      'deleteNotice', 'deleteQuery', 'changePassword', 'saveNoticeItem'];
+      'deleteNotice', 'deleteQuery', 'changePassword', 'saveNoticeItem', 'teacherStudents'];
     if (!isPost || adminActions.indexOf(action) < 0) {
       return json({ status: 'error', message: 'Invalid action' });
     }
     if (!verifyToken(String(p.token || ''))) {
       return json({ status: 'error', code: 'AUTH_REQUIRED', message: 'Authentication required' });
     }
+
+    if (action === 'teacherStudents') return json(teacherStudents_());
 
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -548,12 +550,38 @@ function saveNoticeItem_(raw) {
   return {status:'success',id:id};
 }
 
+
+function rosterPhone_(value) {
+ const p=String(value||'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[\s()-]/g,'');
+ if (/^[0-9]{8}$/.test(p)) return '+968'+p;
+ if (/^968[0-9]{8}$/.test(p)) return '+'+p;
+ if (/^00968[0-9]{8}$/.test(p)) return '+'+p.slice(2);
+ if (/^\+[1-9][0-9]{6,14}$/.test(p)) return p;
+ return '';
+}
+function rosterRows_(rows) {
+ return rows.slice(1).filter(r=>String(r[0]||'').trim()&&String(r[1]||'').trim()&&String(r[2]||'').trim()==='الخامس'&&['1','2','3'].includes(String(r[3]||'').trim()))
+ .map(r=>({name:String(r[1]).trim(),section:String(r[3]).trim(),phone:rosterPhone_(r[4])}))
+ .sort((a,b)=>a.section.localeCompare(b.section)||a.name.localeCompare(b.name,'ar'));
+}
+function teacherStudents_() {
+ const id=String(PropertiesService.getScriptProperties().getProperty('SAAD_STUDENTS_SPREADSHEET_ID')||'').trim();
+ if(!id)return {status:'error',code:'ROSTER_SETUP_REQUIRED',message:'يلزم ربط جدول الطلبة في إعدادات الخادم.'};
+ try {
+ const sheet=SpreadsheetApp.openById(id).getSheetByName('الطلاب');
+ if(!sheet||sheet.getLastColumn()<5||sheet.getLastRow()<1)throw Error('Invalid roster');
+ return {status:'success',students:rosterRows_(sheet.getRange(1,1,sheet.getLastRow(),5).getDisplayValues()),updatedAt:new Date().toISOString()};
+ }catch(e){return {status:'error',code:'ROSTER_UNAVAILABLE',message:'تعذر قراءة سجل الطلبة. تحقق من صلاحيات الخادم.'};}
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     safeText_: safeText_,
     constantTimeEqual: constantTimeEqual,
     noticeVisible_: noticeVisible_,
     validateNoticeCells_: validateNoticeCells_,
+    rosterRows_: rosterRows_,
+    rosterPhone_: rosterPhone_,
     checkRateLimit_: checkRateLimit_
   };
 }
