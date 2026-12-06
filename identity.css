@@ -225,3 +225,37 @@ body.mh-public,body.mh-teacher,.mh-secondary{font-family:'Noto Sans Arabic',Taho
 @media(max-width:360px){.mh-learning-actions a{padding:8px}.mh-learning-actions strong{font-size:.82rem}}
 }
 @media print{.mh-learning-home,.mh-workspace-nav{display:none!important}}
+
+/* Mobile public portal: one navigation surface, content first. */
+@media screen and (max-width:900px){
+ .mh-home .mh-learning-home{display:none}
+ .mh-public .mh-nav-desktop,.mh-home .mobile-nav{display:none!important}
+ .mh-public .mh-nav-mobile{gap:2px;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));}
+ .mh-public .mh-nav-mobile a{min-height:54px;padding:5px 2px;gap:3px;font-size:clamp(.72rem,2.7vw,.87rem);border-radius:8px;}
+ .mh-public .mh-nav-mobile svg{width:20px;height:20px;}
+ .mh-home .header-inner{width:100%;padding-inline:12px}
+ .mh-home .header-top{gap:8px;padding-block:9px 5px}
+ .mh-home .brand{gap:8px}
+ .mh-home .brand-text p{font-size:.69rem;line-height:1.5}
+ .mh-home .header-actions{gap:4px}
+ .mh-home .header-actions .hbtn-link{min-height:44px;padding:7px 9px}
+ .mh-home .header-actions .hbtn-link i{display:none}
+ .mh-home .header-actions .icon-btn{min-width:44px;min-height:44px}
+ .mh-home .tabs-bar{gap:5px;padding:4px 0 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+ .mh-home .tabs-sep,.mh-home .ctab i,.mh-home .ctab .cbdg{display:none}
+ .mh-home .ctab{min-width:0;min-height:44px;padding:6px 3px;font-size:clamp(.72rem,2.8vw,.88rem);justify-content:center;white-space:nowrap}
+ .mh-home .page-wrap.mh-notices-page{width:calc(100% - 20px);padding-top:10px;padding-bottom:12px}
+ .mh-home .card-title-icon,.mh-home .notice-author .author-avatar,.mh-home .comment-head-info i,.mh-home .comment-add i,.mh-home .notice-actions .action-btn i{display:none}
+ .mh-home .card-header .last-update{padding-inline:0;width:auto;white-space:normal}
+ .mh-home .card-header{gap:6px}
+ .mh-home .filter-pills{display:flex;flex-wrap:wrap;gap:5px;overflow:visible;margin-bottom:12px}
+ .mh-home .pill{min-height:44px;flex:1 1 auto;padding:5px 8px;font-size:.78rem;box-shadow:none}
+ .mh-home .mh-filter-icon{display:none}
+ .mh-home .notice-actions{gap:6px}
+ .mh-home .notice-actions .action-btn{min-height:44px;box-shadow:none}
+ .mh-home .reaction-bar{gap:5px}
+ .mh-home .comment-area{padding:10px}
+ .mh-home .comment-add{min-height:44px}
+ .mh-public .mh-back-top{width:44px;height:44px;bottom:calc(72px + env(safe-area-inset-bottom,0px));box-shadow:0 2px 8px #123c3730}
+ .mh-public .mh-secondary-top{padding-block:9px}
+}
