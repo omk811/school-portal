@@ -1017,7 +1017,7 @@ body.comment-dialog-open{overflow:hidden}
 .notice-search-clear[hidden]{display:none}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261206mobile">
+<link rel="stylesheet" href="identity.css?v=20261207desktop">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
@@ -1059,12 +1059,13 @@ body.comment-dialog-open{overflow:hidden}
 <!-- ══════════ PAGE ══════════ -->
 <div class="page-wrap mh-notices-page">
   <main class="feed" id="mhMain">
-<section class="mh-learning-home" aria-labelledby="mhLearningTitle"><div class="mh-learning-intro"><div><span class="mh-kicker">اللغة العربية · الصف الخامس</span><h2 id="mhLearningTitle">معًا نحو تعلّم أفضل</h2><p>تابع الملاحظات والمهام الدراسية، واستعد للاختبارات، وتواصل مع معلمك.</p></div><img src="brand.svg" width="64" height="64" alt=""></div><div class="mh-learning-actions"><a href="#noticesBlock"><strong>الملاحظات والواجبات</strong><small>متابعة المستجدات</small></a><a href="calendar.html"><strong>تقويم المهام</strong><small>خطّط لمراجعتك</small></a><a href="schedule.html"><strong>الجدول الدراسي</strong><small>حصص اليوم والأسبوع</small></a><a href="links.html"><strong>مصادر التعلّم</strong><small>روابط وأنشطة مفيدة</small></a></div></section>
+
         <div class="ticker-card" id="featuredTicker" hidden aria-label="الإعلانات المختارة">
       <span class="ticker-label"><i class="fa fa-bullhorn"></i> إعلانات</span>
       <div class="ticker-window"><div class="ticker-track" id="tickerTrack"></div></div>
       <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="إيقاف حركة الشريط" aria-pressed="false" title="إيقاف الحركة"><i class="fa fa-pause"></i></button>
     </div>
+<div class="mh-desktop-rail" aria-label="المتابعة الدراسية">
 <section id="mhShortExams" aria-labelledby="mhexTitle" data-exam-start="10:55" data-exam-end="11:35">
   <div class="mhex-head">
     <div class="mhex-title"><span class="mhex-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg></span><div><h2 id="mhexTitle">الاختبار القصير الثاني</h2><div class="mhex-kicker">الفصل الدراسي الأول • الصف الخامس</div></div></div>
@@ -1088,6 +1089,9 @@ body.comment-dialog-open{overflow:hidden}
     </details>
   </div>
 </section>
+<section class="mh-desktop-widget" id="mhUpcomingWidget" aria-labelledby="mhUpcomingTitle"><h2 id="mhUpcomingTitle">المهام القادمة</h2><p id="mhUpcomingScope" class="mh-desktop-muted">جميع الشعب</p><div id="mhUpcomingList"><p class="mh-desktop-muted">جاري تحميل المواعيد…</p></div><a href="calendar.html" class="mh-desktop-link">عرض تقويم المهام الكامل</a></section>
+<section class="mh-desktop-widget mh-desktop-schedule" id="mihSchedule" data-mode="dashboard" aria-labelledby="mhDashboardScheduleTitle"><h2 id="mhDashboardScheduleTitle">الحصة الحالية والقادمة</h2><p id="mhPhase" class="mh-desktop-muted">جاري تحديد التوقيت…</p><div id="mhLive" class="mh-live"></div><p id="mhStatus" class="mh-status" role="status" hidden></p><ul id="mhChanges" class="mh-changes" hidden></ul><button id="mhRefresh" type="button" class="mh-button">تحديث الحصص</button><a href="schedule.html" class="mh-desktop-link">عرض الجدول الدراسي الكامل</a></section>
+</div>
     <div class="feed-card" id="noticesBlock">
       <div class="card-header">
         <div class="card-title">
@@ -1275,7 +1279,7 @@ async function loadData(){
   try{return await pendingPublicLoad;}finally{pendingPublicLoad=null;}
 }
 
-async function render(){const d=await loadData();renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+async function render(){const d=await loadData();renderDesktopTasks(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
 
 let tickerFrame=0,tickerDistance=0,tickerOffset=0,tickerPrevious=0;
 function stopTickerMotion(){if(tickerFrame)cancelAnimationFrame(tickerFrame);tickerFrame=0;tickerPrevious=0;}
@@ -1442,8 +1446,21 @@ async function submitNoticeComment(form){
   finally{mhCommentSending=false;btn.disabled=false;close.disabled=false;btn.innerHTML='<i class="fa fa-paper-plane"></i> إرسال التعليق';}
 }
 function updateBadges(d){['5A','5B','5C'].forEach(c=>{const el=document.getElementById('b'+c);if(el)el.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(n.cls===c||n.cls==='all')).length;});}
+function renderDesktopTasks(d){
+ const root=document.getElementById('mhUpcomingList'),scope=document.getElementById('mhUpcomingScope');
+ if(!root||!scope)return;
+ scope.textContent=CN[curClass]||'جميع الشعب';
+ const today=MihbaraMeta.toInput(Date.now()).slice(0,10);
+ const tasks=(d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass))
+ .map(n=>({n,m:MihbaraMeta.read(n)})).filter(x=>x.m.due&&x.m.due>=today)
+ .sort((a,b)=>a.m.due.localeCompare(b.m.due)).slice(0,4);
+ root.replaceChildren();
+ const add=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
+ if(!tasks.length){const state=document.getElementById('statusDot');root.append(add('p','mh-desktop-muted',state?.classList.contains('error')&&!readPublicCache()?'تعذر تحميل المواعيد.':'لا توجد مهام قادمة بهذا الاختيار.'));return;}
+ for(const {n,m} of tasks){const row=add('article','mh-desktop-task','');row.append(add('small','mh-desktop-task-date',(m.due===today?'اليوم · ':'')+MihbaraMeta.dateLabel(m.due)+' · '+(MihbaraMeta.eventNames[m.event]||'موعد')),add('strong','',displayNoticeTitle(n.title)),add('small','mh-desktop-muted',CN[n.cls]||''));root.append(row);}
+}
 function updateStats(d){const sN=document.getElementById('statNotices'),sR=document.getElementById('statReplies');if(sN)sN.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).length;if(sR){const ids=new Set((d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).map(n=>String(n.id)));sR.textContent=(d.queries||[]).filter(q=>q.status==='replied'&&ids.has(String(q.noticeId??String(q.student||'').replace(/^@post:/,'')))).length;}}
-function setClass(c){curClass=c;document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-learning-actions a[href^="schedule.html"],.mh-learning-actions a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);}render();}
+function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);renderDesktopTasks(cached);}render();}
 function flt(f,btn){nFlt=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const cached=readPublicCache();if(cached)renderNotices(cached);}
 
 function copyNotice(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');let txt=[item.title,item.det].filter(Boolean).join('\n\n')||'لا يوجد نص';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>showToast('✅ تم نسخ النص','ok')).catch(()=>fallbackCopy(txt));}else{fallbackCopy(txt);}}
@@ -1481,10 +1498,10 @@ document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.targ
 updateClock();
 setInterval(updateClock, 60000);
 const cached = readPublicCache();
-if (cached?.notices?.length) { const safe=sanitizePublicData(cached); renderTicker(safe); renderNotices(safe); updateBadges(safe); updateStats(safe); setStatus('cached'); }
+if (cached?.notices?.length) { const safe=sanitizePublicData(cached); renderDesktopTasks(safe); renderTicker(safe); renderNotices(safe); updateBadges(safe); updateStats(safe); setStatus('cached'); }
 render();
 // تحديث المنشورات المجدولة والتثبيت دون مسح مسودة التعليق التي يكتبها ولي الأمر.
-let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||commentDialogOpen()||mhCommentSending)return;mhAutoBusy=true;try{const before=JSON.stringify(readPublicCache());const d=await loadData();if(commentDialogOpen()||mhCommentSending)return;const expected=(d.notices||[]).filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)).length;if(before!==JSON.stringify(readPublicCache())||document.querySelectorAll('.mh-pinned').length!==expected){renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}}catch{}finally{mhAutoBusy=false;}},60000);
+let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||commentDialogOpen()||mhCommentSending)return;mhAutoBusy=true;try{const before=JSON.stringify(readPublicCache());const d=await loadData();if(commentDialogOpen()||mhCommentSending)return;renderDesktopTasks(d);const expected=(d.notices||[]).filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)).length;if(before!==JSON.stringify(readPublicCache())||document.querySelectorAll('.mh-pinned').length!==expected){renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}}catch{}finally{mhAutoBusy=false;}},60000);
 </script>
 
 <div class="announcement-modal" id="announcementPopup" hidden onclick="closeAnnouncementPopup()">
@@ -1590,6 +1607,22 @@ let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||comme
   setInterval(()=>{if(!document.hidden)render()},1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
   window.addEventListener('pageshow',()=>render());
+})();
+</script>
+<script>
+(() => {
+ const mq=window.matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)');
+ let loading=false;
+ const loadScript=src=>new Promise((resolve,reject)=>{const e=document.createElement('script');e.src=src;e.onload=resolve;e.onerror=reject;document.head.append(e);});
+ async function sync(){
+  if(!mq.matches){window.MihbaraSchedule?.deactivate();return;}
+  if(window.MihbaraSchedule){window.MihbaraSchedule.selectClass(curClass);window.MihbaraSchedule.activate();return;}
+  if(loading)return;loading=true;
+  try{if(!window.MIHBARA_TIMETABLE)await loadScript('timetable-data.js?v=20261202a');await loadScript('schedule.js?v=20261207desktop');if(mq.matches){window.MihbaraSchedule?.selectClass(curClass);window.MihbaraSchedule?.activate();}}
+  catch{document.getElementById('mhPhase').textContent='تعذر تحميل الحصص. استخدم رابط الجدول الكامل.';}
+  finally{loading=false;}
+ }
+ if(mq.addEventListener)mq.addEventListener('change',sync);else mq.addListener(sync);sync();
 })();
 </script>
 </body>
