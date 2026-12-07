@@ -259,3 +259,70 @@ body.mh-public,body.mh-teacher,.mh-secondary{font-family:'Noto Sans Arabic',Taho
  .mh-public .mh-back-top{width:44px;height:44px;bottom:calc(72px + env(safe-area-inset-bottom,0px));box-shadow:0 2px 8px #123c3730}
  .mh-public .mh-secondary-top{padding-block:9px}
 }
+
+/* Desktop-only learning dashboard: preserve mobile and touch tablet layout. */
+.mh-home .mh-desktop-rail{display:contents}
+.mh-home .mh-desktop-widget{display:none}
+@media screen and (min-width:1100px) and (hover:hover) and (pointer:fine){
+ .mh-home #mainHeader.header-hidden{transform:none}
+ .mh-home #mainHeader::after{display:none}
+ .mh-home .header-inner{width:calc(100% - 48px);max-width:1560px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+ .mh-home .header-top{display:contents}
+ .mh-home .brand{grid-column:1;grid-row:1;gap:10px;padding-block:9px}
+ .mh-home .header-actions{grid-column:2;grid-row:1;gap:7px}
+ .mh-home #hdate{display:none}
+ .mh-home .header-inner .mh-nav-desktop{grid-column:1/-1;grid-row:2;justify-content:center;padding:0 0 5px;gap:4px}
+ .mh-home .mh-nav-desktop a,.mh-secondary .mh-nav-desktop a{padding:7px 10px;font-size:.82rem;min-height:42px}
+ .mh-home .mh-nav-desktop svg,.mh-secondary .mh-nav-desktop svg{width:19px;height:19px}
+ .mh-home .tabs-bar{grid-column:1/-1;grid-row:3;padding:5px 0 9px;gap:6px;border-top:1px solid #ffffff20}
+ .mh-home .ctab{min-height:38px;padding:5px 14px;font-size:.83rem;border-radius:9px}
+ .mh-home .tabs-sep,.mh-home .ctab i{display:none}
+ .mh-home .page-wrap.mh-notices-page{max-width:1500px;width:calc(100% - 48px);padding:16px 0 40px;display:block}
+ .mh-home #mhMain{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(300px,1fr);gap:16px 20px;align-items:start;width:100%;min-width:0}
+ .mh-home #featuredTicker{grid-column:1/-1;grid-row:1;margin:0;min-width:0}
+ .mh-home #featuredTicker[hidden]{display:none!important}
+ .mh-home #noticesBlock{grid-column:1;grid-row:2;min-width:0;scroll-margin-top:170px}
+ .mh-home .mh-notice-summary{grid-column:1;grid-row:3;padding:0 8px}
+ .mh-home .mh-desktop-rail{display:grid;grid-column:2;grid-row:2/4;gap:14px;min-width:0;align-self:start}
+ .mh-home #mhShortExams{margin:0;min-width:0}
+ .mh-home #mhShortExams .mhex-head,.mh-home #mhShortExams .mhex-body{padding:13px 15px}
+ .mh-home #mhShortExams .mhex-icon{width:32px;height:32px}
+ .mh-home #mhShortExams h2{font-size:1rem}
+ .mh-home #mhShortExams .mhex-subject{font-size:1.2rem}
+ .mh-home #mhShortExams .mhex-next{grid-template-columns:minmax(0,1fr);gap:10px}
+ .mh-home #mhShortExams .mhex-count{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;flex-wrap:wrap}
+ .mh-home #mhShortExams #mhexCountValue{font-size:1.35rem}
+ .mh-home #mhShortExams .mhex-row{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
+ .mh-home #mhShortExams .mhex-day{grid-column:1;grid-row:2}
+ .mh-home #mhShortExams .mhex-status{grid-column:2;grid-row:1/3}
+ .mh-home .mh-desktop-widget{display:block;background:#fff;border:1px solid var(--mh-border);border-radius:14px;padding:15px;min-width:0}
+ .mh-desktop-widget h2{font-size:1.08rem;line-height:1.55;margin:0 0 4px;color:var(--mh-deep)}
+ .mh-desktop-muted{font-size:.84rem;color:var(--mh-muted);overflow-wrap:anywhere}
+ .mh-desktop-task{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--mh-border);overflow-wrap:anywhere}
+ .mh-desktop-task strong{font-size:.95rem;line-height:1.65}
+ .mh-desktop-task-date{font-size:.79rem;font-weight:700;color:var(--mh-green)}
+ .mh-desktop-link{display:block;margin-top:10px;color:var(--mh-green);font-weight:700;font-size:.86rem;min-height:44px;padding-block:8px;text-decoration:underline;text-underline-offset:4px}
+ .mh-desktop-schedule .mh-live{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-block:10px}
+ .mh-desktop-schedule .mh-live-card{padding:10px;border:1px solid var(--mh-border)}
+ .mh-desktop-schedule .mh-live-card .mh-subject{font-size:.94rem}
+ .mh-home .card-title-icon,.mh-home .notice-author .author-avatar,.mh-home .mh-filter-icon,.mh-home .comment-head-info i{display:none}
+ .mh-home .card-header{padding:13px 18px}
+ .mh-home .notice-item{padding:16px 18px}
+ .mh-home .notice-det{max-width:76ch}
+ .mh-home .filter-pills{gap:6px}
+ .mh-home .pill{min-height:42px;padding:6px 13px;box-shadow:none}
+ .mh-secondary .mh-secondary-inner{width:calc(100% - 48px);max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+ .mh-secondary .mh-secondary-top{display:contents}
+ .mh-secondary .mh-secondary-brand{grid-column:1;grid-row:1;padding:10px 0}
+ .mh-secondary .mh-teacher-link{grid-column:2;grid-row:1}
+ .mh-secondary .mh-nav-desktop{grid-column:1/-1;grid-row:2;justify-content:center;padding:0 0 8px}
+ .mh-secondary .mh-secondary-main{width:calc(100% - 48px);max-width:1500px;margin-top:16px}
+}
+@media screen and (min-width:1350px) and (hover:hover) and (pointer:fine){
+ .mh-home .header-inner,.mh-secondary .mh-secondary-inner{grid-template-columns:minmax(270px,1fr) auto minmax(125px,1fr);gap:0 18px}
+ .mh-home .brand,.mh-secondary .mh-secondary-brand{grid-column:1;grid-row:1}
+ .mh-home .header-inner .mh-nav-desktop,.mh-secondary .mh-nav-desktop{grid-column:2;grid-row:1;padding:0}
+ .mh-home .header-actions,.mh-secondary .mh-teacher-link{grid-column:3;grid-row:1;justify-self:end}
+ .mh-home .tabs-bar{grid-row:2}
+}
+@media print{.mh-home .mh-desktop-widget{display:none!important}}
