@@ -1550,9 +1550,9 @@ let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||comme
   const timeLabel=value=>{const [h,m]=value.split(':').map(Number);return number(h%12||12)+':'+pad(m)+(h<12?' ص':' م');};
   const range=timeLabel(startTime)+' – '+timeLabel(endTime);
   const countdown=ms=>{
-    let sec=Math.max(0,Math.ceil(ms/1000));
-    const days=Math.floor(sec/86400);sec%=86400;
-    return {days,clock:pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60)};
+    const sec=Math.max(0,Math.ceil(ms/1000));
+    // Total elapsed hours, not the remainder after removing whole days.
+    return {clock:pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60)};
   };
   const set=(id,value)=>{const e=get(id);if(e.textContent!==value)e.textContent=value;};
   function render(now=new Date()){
@@ -1582,9 +1582,9 @@ let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||comme
       set('mhexLabel',active?'الاختبار جارٍ الآن':next.dataset.examDate===key?'اختبار اليوم':'الاختبار الأقرب');
       set('mhexSubject',next.querySelector('.mhex-material').textContent);
       set('mhexDate',next.querySelector('time').textContent+' • الحصة الخامسة • '+range);
-      set('mhexCountLabel',active?'الوقت المتبقي للأداء':'باقٍ على البداية');
-      get('mhexCountDays').hidden=!left.days;
-      set('mhexCountDays',left.days?number(left.days)+' يوم':'');
+      set('mhexCountLabel',active?'الوقت المتبقي للأداء':'إجمالي الوقت حتى البداية');
+      get('mhexCountDays').hidden=true;
+      set('mhexCountDays','');
       set('mhexCountValue',left.clock);
       examProgress.hidden=!active;
       if(active){
