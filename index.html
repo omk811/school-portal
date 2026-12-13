@@ -1066,26 +1066,21 @@ body.comment-dialog-open{overflow:hidden}
       <button class="ticker-toggle" id="tickerToggle" type="button" aria-label="إيقاف حركة الشريط" aria-pressed="false" title="إيقاف الحركة"><i class="fa fa-pause"></i></button>
     </div>
 <div class="mh-desktop-rail" aria-label="المتابعة الدراسية">
-<section id="mhShortExams" aria-labelledby="mhexTitle" data-exam-start="10:55" data-exam-end="11:35">
+<section id="mhShortExams" aria-labelledby="mhexTitle">
   <div class="mhex-head">
-    <div class="mhex-title"><span class="mhex-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg></span><div><h2 id="mhexTitle">الاختبار القصير الثاني</h2><div class="mhex-kicker">الفصل الدراسي الأول • الصف الخامس</div></div></div>
-    <span class="mhex-kicker" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;background:#176b5b;color:#fff;font-weight:800">الحصة الخامسة</span>
+    <div class="mhex-title"><span class="mhex-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 4-4"/></svg></span><div><h2 id="mhexTitle">الامتحانات النهائية</h2><div class="mhex-kicker">الفصل الدراسي الأول • الصف الخامس</div></div></div>
+    <span class="mhex-kicker" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;background:#176b5b;color:#fff;font-weight:800">الفصل الأول</span>
   </div>
   <div class="mhex-body">
     <div id="mhexLive" hidden>
       <div class="mhex-next"><div><span class="mhex-label" id="mhexLabel">الاختبار الأقرب</span><div class="mhex-subject" id="mhexSubject"></div><div class="mhex-date" id="mhexDate"></div></div><div class="mhex-count" id="mhexCount"><span id="mhexCountLabel">الوقت المتبقي</span><span id="mhexCountDays" hidden></span><bdi id="mhexCountValue" role="timer" aria-live="off" dir="ltr">--:--:--</bdi></div></div>
       <p id="mhexTodayNote" class="mhex-today-note" hidden></p>
-      <div id="mhexExamProgressWrap" class="mhex-progress" hidden><progress id="mhexExamProgress" value="0" max="2400" aria-label="الوقت المنقضي من الحصة المخصصة للاختبار"></progress><span id="mhexExamProgressText"></span></div>
+      
       <div class="mhex-progress"><progress id="mhexProgress" max="6" value="0" aria-label="المواعيد التي مضت"></progress><span id="mhexProgressText"></span></div>
     </div>
-    <details id="mhexDetails" open><summary>عرض جدول الاختبارات الكامل</summary>
-      <ol class="mhex-list"><li class="mhex-row" data-exam-date="2026-12-01"><span class="mhex-material">التربية الإسلامية</span><time class="mhex-day" datetime="2026-12-01">الثلاثاء • ١ ديسمبر</time><span class="mhex-status"></span></li>
-      <li class="mhex-row" data-exam-date="2026-12-03"><span class="mhex-material">الرياضيات</span><time class="mhex-day" datetime="2026-12-03">الخميس • ٣ ديسمبر</time><span class="mhex-status"></span></li>
-      <li class="mhex-row" data-exam-date="2026-12-06"><span class="mhex-material">العلوم العامة</span><time class="mhex-day" datetime="2026-12-06">الأحد • ٦ ديسمبر</time><span class="mhex-status"></span></li>
-      <li class="mhex-row" data-exam-date="2026-12-08"><span class="mhex-material">اللغة العربية</span><time class="mhex-day" datetime="2026-12-08">الثلاثاء • ٨ ديسمبر</time><span class="mhex-status"></span></li>
-      <li class="mhex-row" data-exam-date="2026-12-10"><span class="mhex-material">اللغة الإنجليزية</span><time class="mhex-day" datetime="2026-12-10">الخميس • ١٠ ديسمبر</time><span class="mhex-status"></span></li>
-      <li class="mhex-row" data-exam-date="2026-12-13"><span class="mhex-material">الدراسات الاجتماعية</span><time class="mhex-day" datetime="2026-12-13">الأحد • ١٣ ديسمبر</time><span class="mhex-status"></span></li></ol>
-      <p class="mhex-source"><strong>موعد التنفيذ: الحصة الخامسة (١٠:٥٥ ص – ١١:٣٥ ص) لجميع الاختبارات. مدة الحصة ٤٠ دقيقة.</strong><br>المصدر: جدول مدرسة سعد بن معاذ للتعليم الأساسي، العام الدراسي ٢٠٢٦/٢٠٢٧م. التواريخ بتوقيت سلطنة عُمان.</p>
+    <details id="mhexDetails" open><summary>عرض جدول الامتحانات الكامل</summary>
+      <ol class="mhex-list" id="mhexFinalList"></ol>
+      <p class="mhex-source">المواعيد من تقويم المهام الدراسية. العد التنازلي حتى بداية يوم الامتحان بتوقيت عُمان، وليس ساعة بدء الامتحان.</p>
     </details>
   </div>
 </section>
@@ -1279,7 +1274,7 @@ async function loadData(){
   try{return await pendingPublicLoad;}finally{pendingPublicLoad=null;}
 }
 
-async function render(){const d=await loadData();renderDesktopTasks(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+async function render(){const d=await loadData();renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
 
 let tickerFrame=0,tickerDistance=0,tickerOffset=0,tickerPrevious=0;
 function stopTickerMotion(){if(tickerFrame)cancelAnimationFrame(tickerFrame);tickerFrame=0;tickerPrevious=0;}
@@ -1460,7 +1455,7 @@ function renderDesktopTasks(d){
  for(const {n,m} of tasks){const row=add('article','mh-desktop-task','');row.append(add('small','mh-desktop-task-date',(m.due===today?'اليوم · ':'')+MihbaraMeta.dateLabel(m.due)+' · '+(MihbaraMeta.eventNames[m.event]||'موعد')),add('strong','',displayNoticeTitle(n.title)),add('small','mh-desktop-muted',CN[n.cls]||''));root.append(row);}
 }
 function updateStats(d){const sN=document.getElementById('statNotices'),sR=document.getElementById('statReplies');if(sN)sN.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).length;if(sR){const ids=new Set((d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).map(n=>String(n.id)));sR.textContent=(d.queries||[]).filter(q=>q.status==='replied'&&ids.has(String(q.noticeId??String(q.student||'').replace(/^@post:/,'')))).length;}}
-function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);renderDesktopTasks(cached);}render();}
+function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);renderDesktopTasks(cached);window.MihbaraFinalExams?.sync(cached);}render();}
 function flt(f,btn){nFlt=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const cached=readPublicCache();if(cached)renderNotices(cached);}
 
 function copyNotice(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');let txt=[item.title,item.det].filter(Boolean).join('\n\n')||'لا يوجد نص';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>showToast('✅ تم نسخ النص','ok')).catch(()=>fallbackCopy(txt));}else{fallbackCopy(txt);}}
@@ -1498,10 +1493,10 @@ document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.targ
 updateClock();
 setInterval(updateClock, 60000);
 const cached = readPublicCache();
-if (cached?.notices?.length) { const safe=sanitizePublicData(cached); renderDesktopTasks(safe); renderTicker(safe); renderNotices(safe); updateBadges(safe); updateStats(safe); setStatus('cached'); }
+if (cached?.notices?.length) { const safe=sanitizePublicData(cached); renderDesktopTasks(safe);window.MihbaraFinalExams?.sync(safe); renderTicker(safe); renderNotices(safe); updateBadges(safe); updateStats(safe); setStatus('cached'); }
 render();
 // تحديث المنشورات المجدولة والتثبيت دون مسح مسودة التعليق التي يكتبها ولي الأمر.
-let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||commentDialogOpen()||mhCommentSending)return;mhAutoBusy=true;try{const before=JSON.stringify(readPublicCache());const d=await loadData();if(commentDialogOpen()||mhCommentSending)return;renderDesktopTasks(d);const expected=(d.notices||[]).filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)).length;if(before!==JSON.stringify(readPublicCache())||document.querySelectorAll('.mh-pinned').length!==expected){renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}}catch{}finally{mhAutoBusy=false;}},60000);
+let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||commentDialogOpen()||mhCommentSending)return;mhAutoBusy=true;try{const before=JSON.stringify(readPublicCache());const d=await loadData();if(commentDialogOpen()||mhCommentSending)return;renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);const expected=(d.notices||[]).filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)).length;if(before!==JSON.stringify(readPublicCache())||document.querySelectorAll('.mh-pinned').length!==expected){renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}}catch{}finally{mhAutoBusy=false;}},60000);
 </script>
 
 <div class="announcement-modal" id="announcementPopup" hidden onclick="closeAnnouncementPopup()">
@@ -1534,79 +1529,40 @@ let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||comme
 </script>
 <script>
 (() => {
-  'use strict';
-  const root=document.getElementById('mhShortExams');
-  if(!root)return;
-  const get=id=>document.getElementById(id);
-  const rows=[...root.querySelectorAll('[data-exam-date]')];
-  // توقيت الحصة الخامسة المعتمد في جدول المحبرة. يستخدم التوقيت المطلق لسلطنة عُمان.
-  const startTime=root.dataset.examStart||'10:55',endTime=root.dataset.examEnd||'11:35';
-  const startAt=row=>Date.parse(row.dataset.examDate+'T'+startTime+':00+04:00');
-  const endAt=row=>Date.parse(row.dataset.examDate+'T'+endTime+':00+04:00');
-  const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'});
-  const omanKey=now=>{const p=Object.fromEntries(fmt.formatToParts(now).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
-  const number=n=>String(n).replace(/[0-9]/g,c=>'٠١٢٣٤٥٦٧٨٩'[Number(c)]);
-  const pad=n=>number(String(n).padStart(2,'0'));
-  const timeLabel=value=>{const [h,m]=value.split(':').map(Number);return number(h%12||12)+':'+pad(m)+(h<12?' ص':' م');};
-  const range=timeLabel(startTime)+' – '+timeLabel(endTime);
-  const countdown=ms=>{
-    const sec=Math.max(0,Math.ceil(ms/1000));
-    // Total elapsed hours, not the remainder after removing whole days.
-    return {clock:pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60)};
-  };
-  const set=(id,value)=>{const e=get(id);if(e.textContent!==value)e.textContent=value;};
-  function render(now=new Date()){
-    const ms=now.getTime(),key=omanKey(now);
-    const pending=rows.filter(row=>ms<endAt(row)),next=pending[0]||null;
-    const finishedToday=rows.find(row=>row.dataset.examDate===key&&ms>=endAt(row));
-    rows.forEach(row=>{
-      const start=startAt(row),end=endAt(row);
-      const state=ms>=end?'past':ms>=start?'active':row===next?'next':'future';
-      row.dataset.state=state;
-      const status=row.querySelector('.mhex-status');
-      const label=state==='past'?'مضى الموعد':state==='active'?'يُؤدّى الآن':row.dataset.examDate===key?'اليوم':state==='next'?'الأقرب':'قادم';
-      if(status.textContent!==label)status.textContent=label;
-    });
-    const passed=rows.length-pending.length;
-    get('mhexProgress').value=passed;
-    set('mhexProgressText','مضى '+number(passed)+' من '+number(rows.length)+' مواعيد');
-    const note=get('mhexTodayNote');
-    note.hidden=!finishedToday;
-    if(finishedToday)set('mhexTodayNote','انتهى موعد اختبار '+finishedToday.querySelector('.mhex-material').textContent+' اليوم.');
-    const box=get('mhexCount'),examProgress=get('mhexExamProgressWrap');
-    box.dataset.today=String(Boolean(next&&next.dataset.examDate===key));
-    if(next){
-      const start=startAt(next),end=endAt(next),active=ms>=start&&ms<end;
-      const left=countdown((active?end:start)-ms);
-      box.dataset.mode=active?'active':'waiting';
-      set('mhexLabel',active?'الاختبار جارٍ الآن':next.dataset.examDate===key?'اختبار اليوم':'الاختبار الأقرب');
-      set('mhexSubject',next.querySelector('.mhex-material').textContent);
-      set('mhexDate',next.querySelector('time').textContent+' • الحصة الخامسة • '+range);
-      set('mhexCountLabel',active?'الوقت المتبقي للأداء':'إجمالي الوقت حتى البداية');
-      get('mhexCountDays').hidden=true;
-      set('mhexCountDays','');
-      set('mhexCountValue',left.clock);
-      examProgress.hidden=!active;
-      if(active){
-        const duration=Math.round((end-start)/1000),elapsed=Math.max(0,Math.floor((ms-start)/1000));
-        const progress=get('mhexExamProgress');progress.max=duration;progress.value=elapsed;
-        set('mhexExamProgressText','زمن الحصة: '+number(duration/60)+' دقيقة');
-      }
-    }else{
-      box.dataset.mode='finished';examProgress.hidden=true;get('mhexCountDays').hidden=true;
-      set('mhexLabel','انتهت فترة الاختبارات القصيرة');
-      set('mhexSubject','أحسنتم! واصلوا التقدم');
-      set('mhexDate','آخر موعد: ١٣ ديسمبر ٢٠٢٦');
-      set('mhexCountLabel','انتهت المواعيد');
-      set('mhexCountValue','✓');
-    }
-  }
-  render();
-  get('mhexDetails').open=false;
-  get('mhexLive').hidden=false;
-  setInterval(()=>{if(!document.hidden)render()},1000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
-  window.addEventListener('pageshow',()=>render());
+const get=id=>document.getElementById(id),root=get('mhShortExams'),list=get('mhexFinalList');
+let exams=[],signature='',loaded=false;
+const number=n=>String(n).replace(/[0-9]/g,c=>'٠١٢٣٤٥٦٧٨٩'[Number(c)]);
+const pad=n=>number(String(n).padStart(2,'0'));
+const set=(id,v)=>{if(get(id).textContent!==v)get(id).textContent=v};
+const today=()=>MihbaraMeta.toInput(Date.now()).slice(0,10);
+const subject=n=>displayNoticeTitle(n.title).replace(/^الاختبار النهائي لمادة\s*/,'').replace(/\s*-\s*الصف الخامس\s*-?\s*$/,'').trim();
+const element=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
+function sync(d){
+ if(!d||!Array.isArray(d.notices))return;
+ if(!readPublicCache()&&get('statusDot').classList.contains('error'))return;
+ const seen=new Set();
+ exams=d.notices.filter(n=>MihbaraMeta.isVisible(n)&&(n.cls==='all'||n.cls===curClass||curClass==='all')&&MihbaraMeta.read(n).event==='exam'&&/ال(?:اختبار|امتحان) النهائي/.test(n.title)).map(n=>({name:subject(n),date:MihbaraMeta.read(n).due})).filter(e=>e.date&&e.name).sort((a,b)=>a.date.localeCompare(b.date)).filter(e=>{const k=e.date+'|'+e.name;if(seen.has(k))return false;seen.add(k);return true});
+ loaded=true;const sig=JSON.stringify(exams);if(sig!==signature){signature=sig;list.replaceChildren();for(const e of exams){const row=element('li','mhex-row','');row.dataset.examDate=e.date;const time=element('time','mhex-day',MihbaraMeta.dateLabel(e.date));time.dateTime=e.date;row.append(element('span','mhex-material',e.name),time,element('span','mhex-status',''));list.append(row);}}
+ render();
+}
+function render(){
+ const key=today(),next=exams.find(e=>e.date>=key),passed=exams.filter(e=>e.date<key).length;
+ get('mhexProgress').max=Math.max(1,exams.length);get('mhexProgress').value=passed;
+ set('mhexProgressText',number(passed)+' من '+number(exams.length)+' مواعيد مضت');
+ get('mhexTodayNote').hidden=true;get('mhexCountDays').hidden=true;
+ const box=get('mhexCount');box.dataset.today=String(next?.date===key);box.dataset.mode='waiting';
+ [...list.children].forEach((r,i)=>{const e=exams[i];const state=e.date<key?'past':e.date===key?'today':e===next?'next':'future';r.dataset.state=state;r.querySelector('.mhex-status').textContent=state==='past'?'مضى الموعد':state==='today'?'اليوم':state==='next'?'الأقرب':'قادم';});
+ if(!next){set('mhexLabel',!loaded?'جاري تحميل المواعيد':exams.length?'انتهت مواعيد الامتحانات':'لا توجد مواعيد مسجلة');set('mhexSubject','');set('mhexDate','');set('mhexCountLabel','');set('mhexCountValue',loaded?'—':'--:--:--');return;}
+ set('mhexLabel',next.date===key?'امتحان اليوم':'الامتحان الأقرب');set('mhexSubject',next.name);set('mhexDate',MihbaraMeta.dateLabel(next.date));
+ if(next.date===key){set('mhexCountLabel','راجع توقيت الامتحان المعتمد');set('mhexCountValue','اليوم');return;}
+ const sec=Math.max(0,Math.ceil((Date.parse(next.date+'T00:00:00+04:00')-Date.now())/1000));
+ set('mhexCountLabel','إجمالي الوقت حتى يوم الامتحان');set('mhexCountValue',pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60));
+}
+window.MihbaraFinalExams={sync};get('mhexDetails').open=false;get('mhexLive').hidden=false;
+const cached=readPublicCache();if(cached)sync(cached);else render();
+setInterval(()=>{if(!document.hidden)render()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+window.addEventListener('pageshow',()=>render());
 })();
 </script>
 <script>
