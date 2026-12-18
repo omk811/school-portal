@@ -1,7 +1,7 @@
 /* المحبرة: ملفات الواجهة العامة فقط. لا تُخزّن بيانات المعلم أو طلبات Google Apps Script. */
-const CACHE='mihbara-public-v20261218-channel-identity';
+const CACHE='mihbara-public-v20261218-fast-data';
 const ROOT=new URL('./',self.location.href);
-const PUBLIC=['./','./index.html','./schedule.html','./links.html','./calendar.html','./config.js?v=1','./date-time.js?v=1','./notice-meta.js?v=2','./read-more.js?v=2','./calendar.js?v=5','./manifest.json','./brand.svg','./icon-192.png','./icon-512.png','./identity.css?v=20261207desktop','./design.css?v=1','./timetable-data.js?v=20261202a','./schedule.js?v=20261207desktop'];
+const PUBLIC=['./','./index.html','./schedule.html','./links.html','./calendar.html','./config.js?v=1','./date-time.js?v=1','./notice-meta.js?v=2','./read-more.js?v=2','./calendar.js?v=6','./public-data.js?v=1','./manifest.json','./brand.svg','./icon-192.png','./icon-512.png','./identity.css?v=20261207desktop','./design.css?v=1','./timetable-data.js?v=20261202a','./schedule.js?v=20261218fast'];
 const URLS=new Set(PUBLIC.map(path=>new URL(path,ROOT).href));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('mihbara-public-')||k==='khalil-app-v2')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -14,7 +14,9 @@ self.addEventListener('fetch',event=>{
   if(!URLS.has(cacheKey))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    try{const response=await fetch(request);if(response.ok){try{await cache.put(cacheKey,response.clone());}catch{}return response;}if(response.status>=500){const cached=await cache.match(cacheKey);if(cached)return cached;}return response}
+    // Only explicitly versioned static assets are cache-first; HTML stays network-first.
+    if(url.searchParams.has('v')&&request.mode!=='navigate'){const saved=await cache.match(cacheKey);if(saved)return saved;}
+    try{const response=await fetch(request,{cache:request.mode==='navigate'?'no-cache':'default'});if(response.ok){try{await cache.put(cacheKey,response.clone());}catch{}return response;}if(response.status>=500){const cached=await cache.match(cacheKey);if(cached)return cached;}return response}
     catch(error){const cached=await cache.match(cacheKey);if(cached)return cached;throw error}
   })());
 });

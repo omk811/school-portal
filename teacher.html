@@ -335,7 +335,7 @@ a { text-decoration: none; color: inherit; }
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
 <script defer src="timetable-data.js?v=20261202a"></script>
-<script defer src="schedule.js?v=20261207desktop"></script>
+<script defer src="schedule.js?v=20261218fast"></script>
 <script src="notice-meta.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
 <style>#mihSchedule .mh-time,#mhPrintSheet .mh-time{direction:rtl;white-space:normal}</style>
@@ -745,10 +745,10 @@ function loadCache(){try{return JSON.parse(sessionStorage.getItem(STORE_KEY));}c
 
 async function handleRefresh() {
   window.MihbaraSchedule?.refresh(true);
-  const ico=document.getElementById('refreshIcon');ico.classList.add('spinning');showLoad();
+  const ico=document.getElementById('refreshIcon'); if(ico.classList.contains('spinning'))return;ico.classList.add('spinning');
   try{const d=await fetchData();appData=d;saveCache(d);render();toast('✅ تم التحديث');}
-  catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذّر التحديث أو انتهت الجلسة','warn');}
-  ico.classList.remove('spinning');hideLoad();
+  catch(error){if(error.code==='AUTH_REQUIRED'){handleLogout();toast('سجّل الدخول مجددًا','warn');}else toast('تحقق من الاتصال ثم اضغط تحديث مجددًا','warn');}
+  finally{ico.classList.remove('spinning');}
 }
 
 // ── Filter ──
@@ -1141,7 +1141,7 @@ async function saveNotice() {
         toast('⚠️ لم تتأكد الصورة بعد؛ بقيت بياناتك محفوظة في النموذج.','warn');return;
       }
       closeModal(true);if(saved||!item.img)toast(success);else toast('تم الحفظ، لكن تعذر التحقق من الصورة في القائمة. حدّث البيانات.','warn');
-    }catch{closeModal(true);toast('أكد الخادم الحفظ، لكن تعذر تحديث القائمة. اضغط تحديث.','warn');}
+    }catch{closeModal(true);toast('تم الحفظ على الخادم. اضغط تحديث لعرض القائمة الجديدة.','warn');}
   }catch(error){if(error.code==='AUTH_REQUIRED')handleLogout();toast('⚠️ تعذر تأكيد الحفظ: '+(error.message||''),'warn');}
   finally{noticeSaving=false;btn.disabled=imagePending||imageFailed;get('m-img').disabled=false;get('mhRemoveImg').disabled=false;syncTaskDestination();}
 }
