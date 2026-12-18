@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#064e4a">
 
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1022,6 +1024,7 @@ body.comment-dialog-open{overflow:hidden}
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
 <script src="notice-meta.js?v=2"></script>
+<script src="public-data.js?v=1"></script>
 <script src="read-more.js?v=2"></script>
 <style>.mh-comment-privacy{font-size:.8rem;color:#52645b;line-height:1.6;margin:0}.comment-card,.comment-text{min-width:0;overflow-wrap:anywhere}.comment-reply{border-inline-start:3px solid #91b8a5}.comment-add{min-height:44px}@media(max-width:900px){.notice-search-input,.comment-form .field-input{font-size:16px!important}.ctab,.pill{min-height:44px}.comment-head{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.notice-item{animation:none!important}}</style></head>
 <body class="mh-public mh-home">
@@ -1152,16 +1155,9 @@ body.comment-dialog-open{overflow:hidden}
 <script>
 'use strict';
 const API_URL   = (window.MihbaraConfig && window.MihbaraConfig.API_URL) || 'https://script.google.com/macros/s/AKfycbxao2vzL5tPFhirn-Bb98Dx9XobBJEH0M89Dzsma2aqvshgzSL4dx6ebPhSgR8WO-WoRQ/exec';
-const STORE_KEY = 'school_data_v2';
-let memoryPublicData=null, lastSuccessfulUpdate=0, pendingPublicLoad=null;
-function readPublicCache(){
-  if(memoryPublicData)return memoryPublicData;
-  try{const value=JSON.parse(localStorage.getItem(STORE_KEY)||'null');return value&&Array.isArray(value.notices)&&Array.isArray(value.queries)?value:null;}catch{return null;}
-}
-function writePublicCache(data){
-  memoryPublicData=data;
-  try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch{}
-}
+const publicData=window.MihbaraPublicData;
+function readPublicCache(){return publicData.read();}
+function writePublicCache(data){publicData.update(data);}
 function normalizeSearch(value){
   return String(value??'').normalize('NFKC').toLowerCase()
     .replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا')
@@ -1240,7 +1236,7 @@ async function toggleNoticeReaction(noticeId,reactionKey,button){
     if(!response.ok||result.status!=='success')throw new Error('تعذر حفظ التفاعل');
     if(previous===reactionKey)delete mine[String(noticeId)];else mine[String(noticeId)]=reactionKey;
     localStorage.setItem(REACTIONS_STORE_KEY,JSON.stringify(mine));
-    await render();
+    await render(true);
     showToast(previous===reactionKey?'تم إلغاء تفاعلك':'تم حفظ تفاعلك','ok');
   }catch(e){
     showToast('تعذر حفظ التفاعل. حاول مرة أخرى','err');
@@ -1249,32 +1245,43 @@ async function toggleNoticeReaction(noticeId,reactionKey,button){
 }
 function showToast(msg,type=''){const el=document.getElementById('toast');el.textContent=msg;el.className='toast'+(type?' '+type:'')+' show';setTimeout(()=>el.classList.remove('show'),3200);}
 function updateClock(){document.getElementById('hdate').textContent=MihbaraDate.header(new Date());}
-function setStatus(state){['statusDot','statusDot2'].forEach(id=>{const dot=document.getElementById(id);if(!dot)return;dot.className=state==='loading'?'status-dot loading':state==='ok'?'status-dot':'status-dot error';});const txt=state==='loading'?'جاري التحميل...':state==='ok'?'آخر تحديث: '+MihbaraDate.time(lastSuccessfulUpdate||Date.now()):state==='cached'?'نسخة محفوظة — تعذّر التحديث':'تعذّر التحديث';['lastUpdateText','lastUpdateText2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=txt;});}
-
-async function manualRefresh(){const btn=document.getElementById('refreshBtn');btn.disabled=true;btn.classList.add('spinning');setStatus('loading');await render();btn.disabled=false;btn.classList.remove('spinning');showToast('✅ تم التحديث بنجاح','ok');}
-
-function sanitizePublicData(data){if(!data||typeof data!=='object')return{notices:[],queries:[]};data.notices=(Array.isArray(data.notices)?data.notices:[]).filter(n=>MihbaraMeta.isVisible(n));const ids=new Set(data.notices.map(n=>String(n.id)));data.queries=(Array.isArray(data.queries)?data.queries:[]).filter(q=>ids.has(String(q.student||'').replace(/^@post:/,''))&&/^@post:\d+$/.test(String(q.student||'')));return data;}
-async function loadData(){
-  if(pendingPublicLoad)return pendingPublicLoad;
-  pendingPublicLoad=(async()=>{
-    const ctrl=new AbortController(),tid=setTimeout(()=>ctrl.abort(),8000);
-    try{
-      const res=await fetch(`${API_URL}?action=loadData&t=${Date.now()}`,{signal:ctrl.signal,cache:'no-store'});
-      if(!res.ok)throw Error('http');
-      const r=await res.json();
-      if(r.status!=='success'||!Array.isArray(r.data?.notices)||!Array.isArray(r.data?.queries))throw Error('data');
-      const data=sanitizePublicData(normalizeNoticeTitles(hydrateNoticeComments(r.data)));
-      writePublicCache(data);lastSuccessfulUpdate=Date.now();setStatus('ok');return data;
-    }catch{
-      const cached=readPublicCache();
-      if(cached){const data=sanitizePublicData(normalizeNoticeTitles(hydrateNoticeComments(cached)));writePublicCache(data);setStatus('cached');return data;}
-      setStatus('error');return{notices:[],queries:[],nId:100,qId:100};
-    }finally{clearTimeout(tid);}
-  })();
-  try{return await pendingPublicLoad;}finally{pendingPublicLoad=null;}
+function setStatus(){
+ const at=publicData.updatedAt(),hasData=Boolean(readPublicCache());
+ const txt=at?'آخر اتصال ناجح: '+MihbaraDate.header(new Date(at)):hasData?'جارٍ التحقق من أحدث البيانات…':'جاري تحميل البيانات…';
+ ['statusDot','statusDot2'].forEach(id=>{const dot=document.getElementById(id);if(dot)dot.className=at?'status-dot':'status-dot loading';});
+ ['lastUpdateText','lastUpdateText2'].forEach(id=>{const el=document.getElementById(id);if(el&&el.textContent!==txt)el.textContent=txt;});
 }
-
-async function render(){const d=await loadData();renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+function showWaiting(){
+ if(readPublicCache())return;
+ ['lastUpdateText','lastUpdateText2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='بانتظار الاتصال · إعادة المحاولة تلقائيًا';});
+ const el=document.getElementById('nList');el.innerHTML='<div class="empty-state"><p>بانتظار تحميل البيانات. ستظهر تلقائيًا عند الاتصال.</p></div>';
+}
+async function manualRefresh(){
+ const btn=document.getElementById('refreshBtn');btn.disabled=true;btn.classList.add('spinning');
+ try{const result=await render(true);if(result.ok)showToast('✅ تم التحديث بنجاح','ok');}
+ finally{btn.disabled=false;btn.classList.remove('spinning');}
+}
+function preparePublicData(d){return d?normalizeNoticeTitles(hydrateNoticeComments(d)):null;}
+function paint(d){if(!d)return;preparePublicData(d);renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+let lastPainted=null,publicRenderPending=null,retryTimer=0,retryDelay=10000;
+function queueRefresh(ok){
+ clearTimeout(retryTimer);retryDelay=ok?10000:Math.min(retryDelay*2,60000);
+ retryTimer=setTimeout(()=>{if(!document.hidden&&!commentDialogOpen()&&!mhCommentSending)render();else queueRefresh(ok);},ok?60000:retryDelay);
+}
+function render(force=false){
+ if(publicRenderPending)return publicRenderPending;
+ publicRenderPending=(async()=>{
+  const result=await publicData.refresh(),d=readPublicCache();
+  setStatus();
+  if(!d){if(!result.ok)showWaiting();}
+  else if(!commentDialogOpen()&&!mhCommentSending){
+   const expected=d.notices.filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,searchQuery)).length;
+   if(force||result.changed||lastPainted!==d||document.querySelectorAll('.mh-pinned').length!==expected){paint(d);lastPainted=d;}else{renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderAnnouncementPopup(d);}
+  }
+  queueRefresh(result.ok);return result;
+ })().finally(()=>{publicRenderPending=null;});
+ return publicRenderPending;
+}
 
 let tickerFrame=0,tickerDistance=0,tickerOffset=0,tickerPrevious=0;
 function stopTickerMotion(){if(tickerFrame)cancelAnimationFrame(tickerFrame);tickerFrame=0;tickerPrevious=0;}
@@ -1357,7 +1364,7 @@ function renderTicker(d){
 }
 
 function matchesNoticeSearch(n,q){if(!q)return true;const hay=normalizeSearch(displayNoticeTitle(n.title)+' '+stripBannerMarker(n.det));return normalizeSearch(q).split(' ').every(word=>hay.includes(word));}
-function renderNotices(d){const q=normalizeSearch(searchQuery);const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${i*0.04}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
+function renderNotices(d){const q=normalizeSearch(searchQuery);const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${Math.min(i,4)*0.025}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
 
 
 function renderCommentList(comments){
@@ -1451,11 +1458,11 @@ function renderDesktopTasks(d){
  .sort((a,b)=>a.m.due.localeCompare(b.m.due)).slice(0,4);
  root.replaceChildren();
  const add=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
- if(!tasks.length){const state=document.getElementById('statusDot');root.append(add('p','mh-desktop-muted',state?.classList.contains('error')&&!readPublicCache()?'تعذر تحميل المواعيد.':'لا توجد مهام قادمة بهذا الاختيار.'));return;}
+ if(!tasks.length){const state=document.getElementById('statusDot');root.append(add('p','mh-desktop-muted',!readPublicCache()?'جاري تحميل المواعيد…':'لا توجد مهام قادمة بهذا الاختيار.'));return;}
  for(const {n,m} of tasks){const row=add('article','mh-desktop-task','');row.append(add('small','mh-desktop-task-date',(m.due===today?'اليوم · ':'')+MihbaraMeta.dateLabel(m.due)+' · '+(MihbaraMeta.eventNames[m.event]||'موعد')),add('strong','',displayNoticeTitle(n.title)),add('small','mh-desktop-muted',CN[n.cls]||''));root.append(row);}
 }
 function updateStats(d){const sN=document.getElementById('statNotices'),sR=document.getElementById('statReplies');if(sN)sN.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).length;if(sR){const ids=new Set((d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).map(n=>String(n.id)));sR.textContent=(d.queries||[]).filter(q=>q.status==='replied'&&ids.has(String(q.noticeId??String(q.student||'').replace(/^@post:/,'')))).length;}}
-function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){renderNotices(cached);renderDesktopTasks(cached);window.MihbaraFinalExams?.sync(cached);}render();}
+function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){paint(cached);lastPainted=cached;}else render();}
 function flt(f,btn){nFlt=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const cached=readPublicCache();if(cached)renderNotices(cached);}
 
 function copyNotice(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');let txt=[item.title,item.det].filter(Boolean).join('\n\n')||'لا يوجد نص';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>showToast('✅ تم نسخ النص','ok')).catch(()=>fallbackCopy(txt));}else{fallbackCopy(txt);}}
@@ -1493,10 +1500,10 @@ document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.targ
 updateClock();
 setInterval(updateClock, 60000);
 const cached = readPublicCache();
-if (cached?.notices?.length) { const safe=sanitizePublicData(cached); renderDesktopTasks(safe);window.MihbaraFinalExams?.sync(safe); renderTicker(safe); renderNotices(safe); updateBadges(safe); updateStats(safe); setStatus('cached'); }
-render();
-// تحديث المنشورات المجدولة والتثبيت دون مسح مسودة التعليق التي يكتبها ولي الأمر.
-let mhAutoBusy=false;setInterval(async()=>{if(document.hidden||mhAutoBusy||commentDialogOpen()||mhCommentSending)return;mhAutoBusy=true;try{const before=JSON.stringify(readPublicCache());const d=await loadData();if(commentDialogOpen()||mhCommentSending)return;renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);const expected=(d.notices||[]).filter(n=>MihbaraMeta.pinned(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)).length;if(before!==JSON.stringify(readPublicCache())||document.querySelectorAll('.mh-pinned').length!==expected){renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}}catch{}finally{mhAutoBusy=false;}},60000);
+if(cached){paint(cached);lastPainted=cached;}
+setStatus();render();
+window.addEventListener('online',()=>render());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!commentDialogOpen()&&!mhCommentSending&&Date.now()-publicData.updatedAt()>60000)render();});
 </script>
 
 <div class="announcement-modal" id="announcementPopup" hidden onclick="closeAnnouncementPopup()">
@@ -1546,7 +1553,6 @@ const subject=n=>displayNoticeTitle(n.title).replace(/^الاختبار النه
 const element=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
 function sync(d){
  if(!d||!Array.isArray(d.notices))return;
- if(!readPublicCache()&&get('statusDot').classList.contains('error'))return;
  const seen=new Set();
  exams=d.notices.filter(n=>MihbaraMeta.isVisible(n)&&(n.cls==='all'||n.cls===curClass||curClass==='all')&&MihbaraMeta.read(n).event==='exam'&&/ال(?:اختبار|امتحان) النهائي/.test(n.title)).map(n=>({name:subject(n),date:MihbaraMeta.read(n).due})).filter(e=>e.date&&e.name).sort((a,b)=>a.date.localeCompare(b.date)).filter(e=>{const k=e.date+'|'+e.name;if(seen.has(k))return false;seen.add(k);return true});
  loaded=true;const sig=JSON.stringify(exams);if(sig!==signature){signature=sig;list.replaceChildren();for(const e of exams){const row=element('li','mhex-row','');row.dataset.examDate=e.date;const time=element('time','mhex-day',MihbaraMeta.dateLabel(e.date));time.dateTime=e.date;time.append(document.createElement('br'),document.createTextNode(rangeLabel(e)));row.append(element('span','mhex-material',e.name),time,element('span','mhex-status',''));list.append(row);}}
@@ -1588,8 +1594,8 @@ window.addEventListener('pageshow',()=>render());
   if(!mq.matches){window.MihbaraSchedule?.deactivate();return;}
   if(window.MihbaraSchedule){window.MihbaraSchedule.selectClass(curClass);window.MihbaraSchedule.activate();return;}
   if(loading)return;loading=true;
-  try{if(!window.MIHBARA_TIMETABLE)await loadScript('timetable-data.js?v=20261202a');await loadScript('schedule.js?v=20261207desktop');if(mq.matches){window.MihbaraSchedule?.selectClass(curClass);window.MihbaraSchedule?.activate();}}
-  catch{document.getElementById('mhPhase').textContent='تعذر تحميل الحصص. استخدم رابط الجدول الكامل.';}
+  try{if(!window.MIHBARA_TIMETABLE)await loadScript('timetable-data.js?v=20261202a');await loadScript('schedule.js?v=20261218fast');if(mq.matches){window.MihbaraSchedule?.selectClass(curClass);window.MihbaraSchedule?.activate();}}
+  catch{document.getElementById('mhPhase').textContent='يمكنك عرض الحصص من رابط الجدول الكامل.';}
   finally{loading=false;}
  }
  if(mq.addEventListener)mq.addEventListener('change',sync);else mq.addListener(sync);sync();
