@@ -1,0 +1,126 @@
+
+/* ============================================================
+   المحبرة — طبقة تصميم بهوية قناة الأستاذ خليل البلوشي
+   أخضر عميق + ذهبي + عاجي وحرف الضاد
+   CSS فقط: لا يمس البيانات أو المنطق أو إعدادات الاتصال
+   تُربط بعد identity.css
+   ============================================================ */
+:root{
+  --mh-green:#064e4a; --mh-deep:#043b37; --mh-gold:#c9a227;
+  --mh-paper:#fbf6ea; --mh-border:#e7dcbd; --mh-text:#17302b;
+  --mh-muted:#5c6f68; --mh-soft:#e3f0e4;
+}
+::selection{background:#e8cf7a;color:#17302b}
+body.mh-public,body.mh-teacher{
+  --ink:#043b37; --ink2:#064e4a; --ink3:#0a6b5e;
+  --parchment:#fbf6ea; --parchment2:#f6f1e3; --parchment3:#efe6cf;
+  --gold:#c9a227; --gold-bright:#d9b64a; --gold-light:#e8cf7a;
+  --gold-dim:#f5ecd9; --gold-wash:#fdf8ea;
+  --teal:#0a6b5e; --teal-deep:#064e4a; --teal-light:#e3f0e4;
+  --navy:#043b37; --navy-mid:#064e4a; --navy-light:#0a6b5e;
+  --blue:#0a6b5e; --blue-mid:#128c7e;
+  --bg:#fbf6ea; --card:#fffdf7; --border:#e7dcbd;
+  --text:#17302b; --text-main:#17302b; --text-sub:#40584f;
+  --text-muted:#5c6f68; --text-mute:#5c6f68;
+  background:
+    radial-gradient(900px 420px at 88% -8%, rgba(201,162,39,.18), transparent 60%),
+    radial-gradient(820px 520px at 0% 108%, rgba(10,107,94,.14), transparent 60%),
+    #fbf6ea;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,
+textarea:focus-visible,select:focus-visible{
+  outline:3px solid #c9a227!important;outline-offset:2px;border-radius:10px;
+}
+input:focus,textarea:focus,select:focus{
+  border-color:#c9a227!important;box-shadow:0 0 0 3px rgba(201,162,39,.20)!important;
+}
+/* الترويسة والتنقل */
+.mh-public header,.mh-teacher .header{
+  background:linear-gradient(120deg,#043b37,#064e4a 58%,#0a6b5e)!important;
+  border-bottom:3px solid #c9a227;
+  box-shadow:0 10px 30px rgba(6,78,74,.25)!important;
+}
+.mh-logo{border-radius:50%!important;box-shadow:0 0 0 2px #c9a227,0 8px 18px rgba(0,0,0,.25)!important}
+.mh-public .mobile-nav{
+  background:linear-gradient(120deg,#043b37,#064e4a)!important;
+  border-top:2px solid #c9a227;
+  box-shadow:0 -10px 28px rgba(6,78,74,.28)!important;
+}
+.mh-public .mob-tab.active,.mh-public .ctab.active{color:#ffe9a8!important}
+/* بطاقة الترحيب */
+.mh-public .welcome-card{
+  position:relative;overflow:hidden;border-radius:24px!important;
+  background:linear-gradient(130deg,#043b37,#064e4a 55%,#0a6b5e)!important;
+  border:1px solid rgba(201,162,39,.65);
+  box-shadow:0 18px 42px rgba(6,78,74,.28)!important;
+}
+.mh-public .welcome-card::after{
+  content:"ض"!important;display:block!important;position:absolute;
+  inset-inline-end:6px;top:-58px;font-size:210px;line-height:1;font-weight:800;
+  color:rgba(255,233,168,.12);pointer-events:none;
+}
+.mh-public .welcome-text h2{color:#fff!important}
+.mh-public .welcome-text p{color:#ffe9a8!important}
+/* البطاقات العامة */
+.mh-public .feed-card,.mh-public .widget,.mh-teacher .card,
+.mh-teacher .stat-card,.mh-schedule,.mh-resource-card,.mh-cal-event{
+  background:#fffdf7!important;border:1px solid #e7dcbd!important;
+  border-radius:20px!important;
+  box-shadow:0 8px 24px rgba(6,78,74,.09)!important;
+}
+.mh-public .feed-card:hover,.mh-resource-card:hover,.mh-teacher .stat-card:hover{
+  border-color:#c9a227!important;transform:translateY(-2px);
+  box-shadow:0 14px 32px rgba(6,78,74,.15)!important;
+}
+.mh-public .card-header,.mh-public .widget-header,
+.mh-teacher .card-head{background:#f8f3e6!important;border-bottom:1px solid #e7dcbd}
+.mh-kicker{color:#8a6d12!important;letter-spacing:.2px}
+.mh-heading h2,.card-title{color:#064e4a!important}
+/* الأزرار والتبويبات والفلاتر */
+.mh-button,.login-btn,.action-btn{
+  background:linear-gradient(120deg,#064e4a,#0a6b5e)!important;color:#fff!important;
+  border-radius:999px!important;box-shadow:0 8px 18px rgba(6,78,74,.25);
+}
+.mh-button:hover,.login-btn:hover,.action-btn:hover{
+  box-shadow:0 10px 22px rgba(6,78,74,.32),inset 0 0 0 1.5px #c9a227;
+}
+.pill,.filter-btn,.class-tab,.mh-jump a{
+  border-radius:999px!important;border:1.5px solid #e7dcbd!important;
+}
+.pill.active,.filter-btn.active,.class-tab.active{
+  background:linear-gradient(120deg,#064e4a,#0a6b5e)!important;
+  color:#ffe9a8!important;border-color:transparent!important;
+  box-shadow:0 7px 16px rgba(6,78,74,.25);
+}
+.badge,.cbdg{border-radius:999px!important}
+/* الجدول والتقويم */
+.mh-schedule{border-top:4px solid #c9a227!important}
+.mh-phase{background:#e3f0e4!important;color:#064e4a!important;border-radius:999px!important}
+.mh-clockbox time{color:#064e4a!important}
+.mh-cal-event[data-state="today"]{border-inline-start:5px solid #c9a227!important}
+.mh-cal-event[data-state="upcoming"]{border-inline-start:5px solid #0a6b5e!important}
+.mh-cal-controls button[aria-pressed="true"]{background:#064e4a!important;color:#ffe9a8!important}
+/* لوحة المعلم والدخول */
+.mh-teacher #loginScreen{
+  background:radial-gradient(800px 480px at 85% 0%,rgba(201,162,39,.28),transparent 60%),
+             linear-gradient(140deg,#043b37,#064e4a 60%,#0a6b5e)!important;
+}
+.mh-teacher .login-card{
+  border-radius:26px!important;border-top:5px solid #c9a227;
+  box-shadow:0 24px 60px rgba(0,0,0,.35)!important;
+}
+.mh-teacher .stat-val{color:#064e4a!important}
+.mh-teacher .header-tabs .active{color:#ffe9a8!important}
+/* شريط الإعلانات والتعليقات */
+#featuredTicker,.ticker-copy{border-color:#e7dcbd!important}
+.comment-area,.comment-reply-box{background:#fdf8ea!important;border-radius:16px!important}
+.comment-admin-reply,.comment-admin-text{
+  background:#e3f0e4!important;border-inline-start:4px solid #c9a227!important;border-radius:14px!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .mh-public .feed-card:hover,.mh-resource-card:hover,.mh-teacher .stat-card:hover{transform:none}
+}
+@media print{
+  body.mh-public,body.mh-teacher{background:#fff}
+  .mh-public .feed-card,.mh-teacher .card{box-shadow:none!important}
+}
