@@ -35,3 +35,21 @@ test('a concurrent confirmed comment is not overwritten by an older read',async(
  const {api}=setup({saved:{data:sample,at:123},responses:[success(sample)]});
  const p=api.refresh();api.update({...sample,queries:[{student:'@post:1',id:5}]});assert.equal((await p).ok,false);assert.equal(api.read().queries[0].id,5);
 });
+
+test('hash delta sync keeps snapshot when server reports unchanged',async()=>{
+ const {api,calls}=setup({saved:{data:sample,at:123,hash:'h1'},responses:[{status:'success',unchanged:true,hash:'h1'}]});
+ const result=await api.refresh();
+ assert.equal(result.ok,true);assert.equal(result.changed,false);assert.equal(calls(),1);
+ assert.equal(api.read().notices[0].title,'exam');assert.ok(api.updatedAt()>123);
+});
+
+test('first load fetches notices in batches and merges them',async()=>{
+ const batch=(ids,total)=>({status:'success',hash:'full-hash',total,
+   data:{notices:ids.map(id=>({id,title:'n'+id,det:''})),queries:[]}});
+ const first=Array.from({length:30},(_,i)=>60-i);
+ const second=Array.from({length:30},(_,i)=>30-i);
+ const {api,calls}=setup({responses:[batch(first,60),batch(second,60)]});
+ const result=await api.refresh();
+ assert.equal(result.ok,true);assert.equal(calls(),2);
+ assert.equal(api.read().notices.length,60);
+});
