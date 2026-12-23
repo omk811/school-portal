@@ -105,3 +105,32 @@ test('private roster restricts classes and fields',()=>{
  assert.equal(got[0].phone,'+96891234567');
  assert.equal(got[1].phone,'');
 });
+
+test('public notice separates attachments from text payload', () => {
+  const got = backend.publicNotice_({id: 7, type: 'homework', cls: '5B', title: 'واجب', det: 'نص', date: '2026-12-23', img: 'data:image/webp;base64,AAAA'});
+  assert.equal(got.img, '');
+  assert.equal(got.hasImg, true);
+  assert.equal(backend.publicNotice_({id: 8, img: ''}).hasImg, false);
+});
+
+test('data hash is stable and changes with content', () => {
+  assert.equal(backend.hashString_('المحبرة'), backend.hashString_('المحبرة'));
+  assert.notEqual(backend.hashString_('المحبرة'), backend.hashString_('المحبرة!'));
+});
+
+test('notice meta marker round-trips term, times and live lesson', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'notice-meta.js'), 'utf8');
+  const sandbox = {window: {}, Intl, Date, URL};
+  vm.runInNewContext(code, sandbox);
+  const meta = sandbox.window.MihbaraMeta;
+  const marker = meta.marker({due: '2026-12-24', event: 'exam', term: '2026-sem1',
+    start: '08:00', end: '10:00', live: 1766500000000,
+    liveUrl: 'https://www.youtube.com/live/abc?si=x=y'});
+  const read = meta.read('نص المنشور\n' + marker);
+  assert.equal(read.term, '2026-sem1');
+  assert.equal(read.start, '08:00');
+  assert.equal(read.end, '10:00');
+  assert.equal(read.live, 1766500000000);
+  assert.equal(read.liveUrl, 'https://www.youtube.com/live/abc?si=x=y');
+  assert.equal(meta.read('[[MIHBARA_META:liveUrl=javascript%3Aalert(1)]]').liveUrl, '');
+});

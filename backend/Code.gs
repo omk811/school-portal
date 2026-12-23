@@ -8,6 +8,8 @@ const TICKER_ONLY_MARKER = '[[MIHBARA_TICKER_ONLY]]';
 const REACTION_PREFIX = '[[MIHBARA_REACTIONS:';
 const PUBLIC_CACHE_KEY = 'MIHBARA_PUBLIC_DATA_V2';
 const PUBLIC_CACHE_TTL_SEC = 60;
+const PUBLIC_CACHE_CHUNK = 85000;
+const STAT_KINDS = ['view', 'attachment', 'link'];
 const AUTH_MAX_FAILS = 5;
 const AUTH_LOCK_SEC = 600;
 const HASH_ITERATIONS = 500;
@@ -28,7 +30,12 @@ function getScriptCache_() {
 function invalidatePublicCache_() {
   const cache = getScriptCache_();
   if (!cache) return;
-  try { cache.remove(PUBLIC_CACHE_KEY); } catch (e) {}
+  try {
+    const count = Number(cache.get(PUBLIC_CACHE_KEY + ':n') || '0');
+    const keys = [PUBLIC_CACHE_KEY, PUBLIC_CACHE_KEY + ':n'];
+    for (let i = 0; i < count; i++) keys.push(PUBLIC_CACHE_KEY + ':' + i);
+    cache.removeAll(keys);
+  } catch (e) {}
 }
 
 function checkRateLimit_(bucket, maxRequests, windowSec) {
@@ -53,7 +60,14 @@ function handleRequest(e, isPost) {
   const action = String(p.action || '');
   try {
     if (!action) return json({ status: 'error', message: 'No action specified' });
-    if (action === 'loadData' && !isPost) return json(loadPublicData());
+    if (action === 'loadData' && !isPost) return json(loadPublicData(p));
+    if (action === 'noticeImage' && !isPost) return json(noticeImage_(p.id));
+    if (isPost && action === 'countView') {
+      const statLock = LockService.getScriptLock();
+      statLock.waitLock(10000);
+      try { return json(countView_(p)); }
+      finally { statLock.releaseLock(); }
+    }
     if (action === 'authLogin' && isPost) return json(authLogin(String(p.password || '')));
     if (isPost && (action === 'addComment' || action === 'reactNotice')) {
       const publicLock = LockService.getScriptLock();
@@ -101,35 +115,153 @@ function json(value) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function loadPublicData() {
+function hashString_(text) {
+  let h1 = 5381, h2 = 52711;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = ((h1 * 33) ^ c) >>> 0;
+    h2 = ((h2 * 31) + c) >>> 0;
+  }
+  return h1.toString(36) + '-' + h2.toString(36) + '-' + text.length.toString(36);
+}
+
+function cachePutChunked_(cache, key, encoded) {
+  const chunks = Math.ceil(encoded.length / PUBLIC_CACHE_CHUNK);
+  const entries = {};
+  entries[key + ':n'] = String(chunks);
+  for (let i = 0; i < chunks; i++) {
+    entries[key + ':' + i] = encoded.slice(i * PUBLIC_CACHE_CHUNK, (i + 1) * PUBLIC_CACHE_CHUNK);
+  }
+  cache.putAll(entries, PUBLIC_CACHE_TTL_SEC);
+}
+
+function cacheGetChunked_(cache, key) {
+  const count = Number(cache.get(key + ':n') || '0');
+  if (!count) return cache.get(key);
+  const keys = [];
+  for (let i = 0; i < count; i++) keys.push(key + ':' + i);
+  const parts = cache.getAll(keys);
+  let joined = '';
+  for (let i = 0; i < count; i++) {
+    if (parts[key + ':' + i] == null) return null;
+    joined += parts[key + ':' + i];
+  }
+  return joined;
+}
+
+function publicNotice_(n) {
+  // المرفقات منفصلة: لا تُرسل الصورة مع البيانات النصية، بل تُجلب عند الطلب.
+  return { id: n.id, type: n.type, cls: n.cls, title: n.title, det: n.det,
+    date: n.date, img: '', hasImg: Boolean(String(n.img || '').trim()) };
+}
+
+function loadPublicData(params) {
+  const p = params || {};
+  const limit = Math.min(200, Math.max(0, parseInt(p.limit, 10) || 0));
+  const before = Number(p.before) || 0;
   const cache = getScriptCache_();
-  if (cache) {
+  if (cache && !limit) {
     try {
-      const cached = cache.get(PUBLIC_CACHE_KEY);
-      if (cached) return JSON.parse(cached);
+      const cached = cacheGetChunked_(cache, PUBLIC_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (p.hash && parsed.hash === String(p.hash)) return { status: 'success', unchanged: true, hash: parsed.hash };
+        return parsed;
+      }
     } catch (e) {}
   }
   const all = readSheets();
-  const notices = all.notices.filter(function(n) { return noticeVisible_(n.det); });
-  const visibleIds = new Set(notices.map(function(n) { return String(n.id); }));
-  const comments = all.queries.filter(function(q) {
+  const visible = all.notices.filter(function(n) { return noticeVisible_(n.det); });
+  const total = visible.length;
+  const allIds = new Set(visible.map(function(n) { return String(n.id); }));
+  const allComments = all.queries.filter(function(q) {
     const match = String(q.student || '').match(/^@post:(\d+)$/);
-    return match && visibleIds.has(match[1]);
+    return match && allIds.has(match[1]);
   });
-  const response = { status: 'success', data: { notices: notices, queries: comments } };
-  if (cache) {
-    try {
-      const encoded = JSON.stringify(response);
-      if (encoded.length < 95000) cache.put(PUBLIC_CACHE_KEY, encoded, PUBLIC_CACHE_TTL_SEC);
-    } catch (e) {}
+  // البصمة على البيانات الكاملة دائمًا، حتى مع الدفعات.
+  const hash = hashString_(JSON.stringify({ notices: visible.map(publicNotice_), queries: allComments }));
+  let notices = visible;
+  if (limit) {
+    notices = notices.slice().sort(function(a, b) { return Number(b.id) - Number(a.id); });
+    if (before) notices = notices.filter(function(n) { return Number(n.id) < before; });
+    notices = notices.slice(0, limit);
+  }
+  const visibleIds = new Set(notices.map(function(n) { return String(n.id); }));
+  const comments = allComments.filter(function(q) {
+    return visibleIds.has(String(q.student).match(/^@post:(\d+)$/)[1]);
+  });
+  const data = { notices: notices.map(publicNotice_), queries: comments };
+  if (!limit && p.hash && String(p.hash) === hash) return { status: 'success', unchanged: true, hash: hash };
+  const response = { status: 'success', hash: hash, total: total, data: data };
+  if (cache && !limit) {
+    try { cachePutChunked_(cache, PUBLIC_CACHE_KEY, JSON.stringify(response)); } catch (e) {}
   }
   return response;
+}
+
+function noticeImage_(id) {
+  const wanted = String(id || '');
+  if (!/^\d+$/.test(wanted)) return { status: 'error', message: 'Invalid id' };
+  const all = readSheets();
+  const notice = all.notices.find(function(n) { return String(n.id) === wanted; });
+  if (!notice || !noticeVisible_(notice.det)) return { status: 'error', message: 'Not found' };
+  return { status: 'success', id: notice.id, img: String(notice.img || '') };
+}
+
+function statsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('stats');
+  if (!sheet) {
+    sheet = ss.insertSheet('stats');
+    sheet.appendRow(['noticeId', 'views', 'attachments', 'links']);
+  }
+  return sheet;
+}
+
+function readStats_() {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('stats');
+    if (!sheet) return {};
+    const rows = sheet.getDataRange().getValues(), stats = {};
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][0] === '' || rows[i][0] == null) continue;
+      stats[String(rows[i][0])] = {
+        views: Number(rows[i][1]) || 0,
+        attachments: Number(rows[i][2]) || 0,
+        links: Number(rows[i][3]) || 0
+      };
+    }
+    return stats;
+  } catch (e) { return {}; }
+}
+
+function countView_(p) {
+  const id = String(p.noticeId || ''), kind = String(p.kind || 'view');
+  if (!/^\d+$/.test(id) || STAT_KINDS.indexOf(kind) < 0) return { status: 'error', message: 'Invalid stat' };
+  if (!checkRateLimit_('stat', 900, 60)) return { status: 'success', counted: false };
+  const all = readSheets();
+  const notice = all.notices.find(function(n) { return String(n.id) === id; });
+  if (!notice || !noticeVisible_(notice.det)) return { status: 'error', message: 'Not found' };
+  const sheet = statsSheet_();
+  const rows = sheet.getDataRange().getValues();
+  const column = kind === 'view' ? 2 : kind === 'attachment' ? 3 : 4;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === id) {
+      sheet.getRange(i + 1, column).setValue((Number(rows[i][column - 1]) || 0) + 1);
+      return { status: 'success', counted: true };
+    }
+  }
+  const row = [Number(id), 0, 0, 0];
+  row[column - 1] = 1;
+  sheet.appendRow(row);
+  return { status: 'success', counted: true };
 }
 
 function loadTeacherData() {
   const all = readSheets();
   return { status: 'success', data: {
-    notices: all.notices, queries: all.queries, nId: all.nId, qId: all.qId, noticeFeatures: 2
+    notices: all.notices, queries: all.queries, nId: all.nId, qId: all.qId,
+    noticeFeatures: 3, stats: readStats_()
   }};
 }
 
@@ -582,6 +714,8 @@ if (typeof module !== 'undefined') {
     validateNoticeCells_: validateNoticeCells_,
     rosterRows_: rosterRows_,
     rosterPhone_: rosterPhone_,
-    checkRateLimit_: checkRateLimit_
+    checkRateLimit_: checkRateLimit_,
+    hashString_: hashString_,
+    publicNotice_: publicNotice_
   };
 }

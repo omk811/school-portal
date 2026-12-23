@@ -1021,12 +1021,12 @@ body.comment-dialog-open{overflow:hidden}
 .notice-search-clear[hidden]{display:none}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=2">
+<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=3">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
-<script src="notice-meta.js?v=2"></script>
-<script src="public-data.js?v=1"></script>
+<script src="notice-meta.js?v=3"></script>
+<script src="public-data.js?v=2"></script>
 <script src="read-more.js?v=2"></script>
 <style>.mh-comment-privacy{font-size:.8rem;color:#52645b;line-height:1.6;margin:0}.comment-card,.comment-text{min-width:0;overflow-wrap:anywhere}.comment-reply{border-inline-start:3px solid #91b8a5}.comment-add{min-height:44px}@media(max-width:900px){.notice-search-input,.comment-form .field-input{font-size:16px!important}.ctab,.pill{min-height:44px}.comment-head{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.notice-item{animation:none!important}}</style></head>
 <body class="mh-public mh-home">
@@ -1093,6 +1093,7 @@ body.comment-dialog-open{overflow:hidden}
 <section class="mh-desktop-widget" id="mhUpcomingWidget" aria-labelledby="mhUpcomingTitle"><h2 id="mhUpcomingTitle">المهام القادمة</h2><p id="mhUpcomingScope" class="mh-desktop-muted">جميع الشعب</p><div id="mhUpcomingList"><p class="mh-desktop-muted">جاري تحميل المواعيد…</p></div><a href="calendar.html" class="mh-desktop-link">عرض تقويم المهام الكامل</a></section>
 <section class="mh-desktop-widget mh-desktop-schedule" id="mihSchedule" data-mode="dashboard" aria-labelledby="mhDashboardScheduleTitle"><h2 id="mhDashboardScheduleTitle">الحصة الحالية والقادمة</h2><p id="mhPhase" class="mh-desktop-muted">جاري تحديد التوقيت…</p><div id="mhLive" class="mh-live"></div><p id="mhStatus" class="mh-status" role="status" hidden></p><ul id="mhChanges" class="mh-changes" hidden></ul><button id="mhRefresh" type="button" class="mh-button">تحديث الحصص</button><a href="schedule.html" class="mh-desktop-link">عرض الجدول الدراسي الكامل</a></section>
 </div>
+    <section id="mhLiveBanner" class="mh-live-banner" hidden aria-label="الحصة المباشرة"></section>
     <section id="mhNextBanner" class="mh-next-banner" hidden aria-label="أقرب موعد دراسي"></section>
     <div id="mhInstall" class="mh-install" hidden><span>📲 ثبّت «المحبرة» على هاتفك لتصل إلى الملاحظات بسرعة، حتى دون اتصال.</span><button type="button" id="mhInstallBtn" class="mh-install-btn">تثبيت التطبيق</button><button type="button" id="mhInstallClose" class="mh-install-close" aria-label="إخفاء تنبيه التثبيت">لاحقًا</button></div>
     <div id="mhUpdate" class="mh-install" hidden><span>✨ تتوفر نسخة محدثة من المحبرة.</span><button type="button" id="mhUpdateBtn" class="mh-install-btn">تحديث الآن</button></div>
@@ -1119,6 +1120,8 @@ body.comment-dialog-open{overflow:hidden}
           <button class="pill" onclick="flt('activity',this)"><span class="mh-filter-icon" aria-hidden="true">🎯 </span>أنشطة</button>
           <button class="pill" onclick="flt('alert',this)"><span class="mh-filter-icon" aria-hidden="true">🔔 </span>تنبيهات</button>
           <button class="pill" onclick="flt('announcement',this)"><span class="mh-filter-icon" aria-hidden="true">📣 </span>إعلانات</button>
+          <button class="pill" onclick="flt('bookmarks',this)"><span class="mh-filter-icon" aria-hidden="true">🔖 </span>محفوظاتي <span class="cbdg" id="mhBookmarkCount" hidden>0</span></button>
+          <label class="mh-term-label">الفصل<select id="mhTermSelect" class="mh-term-select" aria-label="اختيار الفصل الدراسي"><option value="current">الفصل الحالي</option><option value="all">كل الفصول</option></select></label>
         </div>
         <div class="mh-weekly-row"><button type="button" id="mhWeeklyBtn" class="mh-weekly-btn">🖨 ملخص الأسبوع للطباعة</button></div>
         <div id="nList">
@@ -1186,7 +1189,12 @@ const REACTIONS_STORE_KEY='mihbara_parent_reactions_v1';
 const REACTION_MARKER_PREFIX='[[MIHBARA_REACTIONS:';
 const CLASS_STORE_KEY='mihbara_student_class_v1',LAST_VISIT_KEY='mihbara_last_visit_v1';
 let previousVisit=0;try{previousVisit=Number(localStorage.getItem(LAST_VISIT_KEY))||0;localStorage.setItem(LAST_VISIT_KEY,String(Date.now()));}catch{}
-let curClass='all', nFlt='all', searchQuery='';
+let curClass='all', nFlt='all', searchQuery='', termFilter='current';
+const BOOKMARKS_KEY='mihbara_bookmarks_v1';
+function readBookmarks(){try{return new Set(JSON.parse(localStorage.getItem(BOOKMARKS_KEY)||'[]').map(String));}catch{return new Set();}}
+function writeBookmarks(set){try{localStorage.setItem(BOOKMARKS_KEY,JSON.stringify([...set]));}catch{}updateBookmarkCount();}
+function updateBookmarkCount(){const el=document.getElementById('mhBookmarkCount');if(!el)return;const n=readBookmarks().size;el.textContent=n;el.hidden=!n;}
+function termMatches(n){const term=MihbaraMeta.read(n).term;return termFilter==='all'||(termFilter==='current'?!term:term===termFilter);}
 try{const savedClass=localStorage.getItem(CLASS_STORE_KEY);if(['5A','5B','5C'].includes(savedClass))curClass=savedClass;}catch{}
 const noticeStore={};
 
@@ -1272,7 +1280,7 @@ async function manualRefresh(){
  finally{btn.disabled=false;btn.classList.remove('spinning');}
 }
 function preparePublicData(d){return d?normalizeNoticeTitles(hydrateNoticeComments(d)):null;}
-function paint(d){if(!d)return;preparePublicData(d);renderNextBanner(d);renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+function paint(d){if(!d)return;preparePublicData(d);renderLiveBanner(d);renderTermOptions(d);renderNextBanner(d);renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
 let lastPainted=null,publicRenderPending=null,retryTimer=0,retryDelay=10000;
 function queueRefresh(ok){
  clearTimeout(retryTimer);retryDelay=ok?10000:Math.min(retryDelay*2,60000);
@@ -1374,7 +1382,7 @@ function renderTicker(d){
 }
 
 function matchesNoticeSearch(n,q){if(!q)return true;const hay=normalizeSearch(displayNoticeTitle(n.title)+' '+stripBannerMarker(n.det));return normalizeSearch(q).split(' ').every(word=>hay.includes(word));}
-function renderNotices(d){const q=normalizeSearch(searchQuery);const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${Math.min(i,4)*0.025}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}${previousVisit&&(MihbaraMeta.read(n).publish||Date.parse(n.date)||0)>previousVisit?'<span class="mh-new-badge">جديد منذ آخر زيارة</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button><button class="action-btn btn-whatsapp" data-id="${storeId}"><i class="fa-brands fa-whatsapp"></i> واتساب</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
+function renderNotices(d){const q=normalizeSearch(searchQuery);const bookmarks=readBookmarks();const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)&&termMatches(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||(nFlt==='bookmarks'?bookmarks.has(String(n.id)):n.type===nFlt))&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':nFlt==='bookmarks'?'لا محفوظات بعد. اضغط «حفظ» على أي ملاحظة مهمة لتجدها هنا.':termFilter!=='current'&&termFilter!=='all'?'لا منشورات مؤرشفة لهذا الفصل بهذا الاختيار':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={id:noticeId,title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${Math.min(i,4)*0.025}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}${previousVisit&&(MihbaraMeta.read(n).publish||Date.parse(n.date)||0)>previousVisit?'<span class="mh-new-badge">جديد منذ آخر زيارة</span>':''}${MihbaraMeta.read(n).live?'<span class="mh-live-badge">🔴 حصة مباشرة</span>':''}${MihbaraMeta.read(n).term?'<span class="mh-term-badge">أرشيف '+escapeHtml(MihbaraMeta.read(n).term)+'</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:n.hasImg?`<img class="notice-img mh-lazy-img" alt="مرفق" loading="lazy" decoding="async" data-notice-img="${escapeHtml(noticeId)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button><button class="action-btn btn-whatsapp" data-id="${storeId}"><i class="fa-brands fa-whatsapp"></i> واتساب</button><button class="action-btn btn-bookmark${bookmarks.has(noticeId)?' is-saved':''}" data-id="${storeId}" aria-pressed="${bookmarks.has(noticeId)}"><i class="fa fa-bookmark"></i> ${bookmarks.has(noticeId)?'محفوظة':'حفظ'}</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');hydrateNoticeImages();countNoticeViews(list);}
 
 
 function renderCommentList(comments){
@@ -1490,7 +1498,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{const button=e.target.closest('.reaction-btn');if(button&&!button.disabled)toggleNoticeReaction(button.dataset.noticeId,button.dataset.reaction,button);});
 document.addEventListener('submit',e=>{const form=e.target.closest('.comment-form');if(form){e.preventDefault();submitNoticeComment(form);}});
-document.addEventListener('click',e=>{const copyBtn=e.target.closest('.btn-copy');if(copyBtn){copyNotice(copyBtn.dataset.id);return;}const shareBtn=e.target.closest('.btn-share');if(shareBtn){shareNotice(shareBtn.dataset.id);return;}const waBtn=e.target.closest('.btn-whatsapp');if(waBtn){shareWhatsApp(waBtn.dataset.id);return;}const img=e.target.closest('.notice-img');if(img&&img.dataset.imgSrc){document.getElementById('fullImg').src=img.dataset.imgSrc;document.getElementById('imgModal').classList.add('open');}});
+document.addEventListener('click',e=>{const copyBtn=e.target.closest('.btn-copy');if(copyBtn){copyNotice(copyBtn.dataset.id);return;}const shareBtn=e.target.closest('.btn-share');if(shareBtn){shareNotice(shareBtn.dataset.id);return;}const waBtn=e.target.closest('.btn-whatsapp');if(waBtn){shareWhatsApp(waBtn.dataset.id);return;}const img=e.target.closest('.notice-img');if(img&&img.dataset.imgSrc){const store=noticeStore[img.closest('.notice-item')?.id];if(store)publicData.countStat(store.id,'attachment');document.getElementById('fullImg').src=img.dataset.imgSrc;document.getElementById('imgModal').classList.add('open');}});
 document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.target.closest('.ctab');if(tab&&tab.dataset.class)setClass(tab.dataset.class);});
 (function(){
   const input=document.getElementById('noticeSearch'),clearBtn=document.getElementById('noticeSearchClear');
@@ -1579,6 +1587,87 @@ document.getElementById('mhWeeklyBtn')?.addEventListener('click',printWeeklySumm
   btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;box.hidden=true;});
   close.addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('mihbara_install_dismissed_v1','1');}catch{}});
 })();
+
+
+/* ===== المحفوظات والأرشيف والبث المباشر والإحصاء ===== */
+function toggleBookmark(storeId){
+  const item=noticeStore[storeId];if(!item)return;
+  const set=readBookmarks();
+  if(set.has(item.id)){set.delete(item.id);showToast('أُزيلت من محفوظاتك','ok');}
+  else{set.add(item.id);showToast('🔖 حُفظت في محفوظاتك','ok');}
+  writeBookmarks(set);
+  const cached=readPublicCache();if(cached)renderNotices(cached);
+}
+function renderTermOptions(d){
+  const select=document.getElementById('mhTermSelect');if(!select)return;
+  const terms=[...new Set((d.notices||[]).map(n=>MihbaraMeta.read(n).term).filter(Boolean))].sort();
+  const wanted=['current','all',...terms].join('|');
+  if(select.dataset.terms===wanted)return;
+  select.dataset.terms=wanted;
+  select.innerHTML='<option value="current">الفصل الحالي</option><option value="all">كل الفصول</option>'
+    +terms.map(t=>'<option value="'+escapeHtml(t)+'">أرشيف '+escapeHtml(t)+'</option>').join('');
+  select.value=[...select.options].some(o=>o.value===termFilter)?termFilter:'current';
+  termFilter=select.value;
+}
+document.getElementById('mhTermSelect')?.addEventListener('change',e=>{
+  termFilter=e.target.value;
+  const cached=readPublicCache();if(cached)renderNotices(cached);
+});
+function renderLiveBanner(d){
+  const box=document.getElementById('mhLiveBanner');if(!box)return;
+  const now=Date.now();
+  const lives=(d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass))
+    .map(n=>({n,m:MihbaraMeta.read(n)})).filter(x=>x.m.live&&x.m.liveUrl)
+    .sort((a,b)=>a.m.live-b.m.live);
+  const current=lives.find(x=>now>=x.m.live&&now<x.m.live+3*3600000);
+  const upcoming=lives.find(x=>x.m.live>now);
+  const chosen=current||upcoming;
+  if(!chosen){box.hidden=true;box.innerHTML='';return;}
+  const diff=chosen.m.live-now;
+  const when=current?'البث جارٍ الآن 🔴':diff<3600000?'يبدأ بعد '+Math.max(1,Math.round(diff/60000))+' دقيقة'
+    :diff<86400000?'يبدأ بعد '+Math.round(diff/3600000)+' ساعة'
+    :'يبدأ '+MihbaraMeta.timeLabel(chosen.m.live);
+  box.innerHTML='<span class="mh-live-icon" aria-hidden="true">🎥</span><div class="mh-next-text"><strong>'
+    +escapeHtml(displayNoticeTitle(chosen.n.title))+'</strong><small>'+escapeHtml(when+' · '+(CN[chosen.n.cls]||chosen.n.cls||''))+'</small></div>'
+    +'<a class="mh-live-link" href="'+escapeHtml(chosen.m.liveUrl)+'" target="_blank" rel="noopener">'
+    +(current?'انضم الآن':'رابط الحصة')+'</a>';
+  box.hidden=false;
+}
+setInterval(()=>{const d=readPublicCache();if(d)renderLiveBanner(d);},60000);
+function hydrateNoticeImages(){
+  document.querySelectorAll('img[data-notice-img]').forEach(img=>{
+    const id=img.dataset.noticeImg;delete img.dataset.noticeImg;
+    publicData.fetchImage(id).then(src=>{
+      const safe=safeImageUrl(src);
+      if(safe){img.src=safe;img.dataset.imgSrc=safe;}
+      else img.remove();
+    }).catch(()=>{img.alt='تعذر تحميل المرفق';});
+  });
+}
+function countNoticeViews(list){
+  try{
+    const key='mihbara_viewed_v1',today=new Date().toISOString().slice(0,10);
+    const seen=JSON.parse(localStorage.getItem(key)||'{}');
+    let dirty=false;
+    list.forEach(n=>{
+      const id=String(n.id);
+      if(seen[id]!==today){seen[id]=today;dirty=true;publicData.countStat(id,'view');}
+    });
+    if(dirty)localStorage.setItem(key,JSON.stringify(seen));
+  }catch{}
+}
+document.addEventListener('click',e=>{
+  const bm=e.target.closest('.btn-bookmark');
+  if(bm){toggleBookmark(bm.dataset.id);return;}
+  const link=e.target.closest('.notice-item a.ilink');
+  if(link){
+    const item=link.closest('.notice-item');
+    const store=noticeStore[item?.id];
+    if(store)publicData.countStat(store.id,'link');
+  }
+});
+updateBookmarkCount();
+publicData.onUpdate(d=>{if(d&&!commentDialogOpen()&&!mhCommentSending){paint(d);lastPainted=d;}});
 
 updateClock();
 setInterval(updateClock, 60000);
