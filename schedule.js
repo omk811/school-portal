@@ -61,12 +61,12 @@ render(true);await Promise.allSettled(jobs);pending=false;$('mhRefresh').disable
 function selectClass(k){chosen=Object.prototype.hasOwnProperty.call(CLASSES,k)?k:'all';if(chosen!=='all')weekClass=chosen;render(true)}
 function activate(){if(active)return;active=true;render(true);refresh(true)}
 function deactivate(){active=false}
-$('mhClass')?.addEventListener('change',e=>{weekClass=e.target.value;render(true)});$('mhDay')?.addEventListener('change',e=>{dayPick=e.target.value;dayManual=true;render(true)});$('mhView')?.addEventListener('change',e=>{view=e.target.value;render(true)});$('mhRefresh').addEventListener('click',()=>refresh(true));$('mhPrint')?.addEventListener('click',printSchedule);
+$('mhClass')?.addEventListener('change',e=>{weekClass=e.target.value;try{localStorage.setItem('mihbara_student_class_v1',weekClass);}catch{}render(true)});$('mhDay')?.addEventListener('change',e=>{dayPick=e.target.value;dayManual=true;render(true)});$('mhView')?.addEventListener('change',e=>{view=e.target.value;render(true)});$('mhRefresh').addEventListener('click',()=>refresh(true));$('mhPrint')?.addEventListener('click',printSchedule);
 window.MihbaraSchedule={selectClass,activate,deactivate,refresh,open(){ if($('mhDetails'))$('mhDetails').open=true; }};
 window.addEventListener('online',()=>{if(active)refresh(true)});setInterval(()=>{if(active&&!document.hidden){render();refresh()}},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active){render(true);refresh()}});
 if(root.dataset.mode==='public'){
   // The incoming class only selects the detailed timetable. Live cards default to all three classes, as in the teacher view.
-  const requested=new URLSearchParams(location.search).get('class');
+  let requested=new URLSearchParams(location.search).get('class');if(!Object.prototype.hasOwnProperty.call(CLASSES,requested)){try{requested=localStorage.getItem('mihbara_student_class_v1');}catch{}}
   if(Object.prototype.hasOwnProperty.call(CLASSES,requested))weekClass=requested;
   const liveSelect=$('mhLiveClass');
   if(liveSelect){

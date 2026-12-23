@@ -124,3 +124,33 @@ input:focus,textarea:focus,select:focus{
   body.mh-public,body.mh-teacher{background:#fff}
   .mh-public .feed-card,.mh-teacher .card{box-shadow:none!important}
 }
+
+/* الحزمة السريعة: جديد منذ آخر زيارة + أضف إلى تقويمي */
+.mh-new-badge{display:inline-flex;align-self:flex-start;align-items:center;gap:4px;margin:4px 0;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#e7c65a,#c9a227);color:#052e2b;font-size:.78rem;font-weight:800;vertical-align:middle}
+.mh-cal-add{grid-column:1/-1;justify-self:start;min-height:44px;padding:8px 16px;border:1px solid #145b50;border-radius:10px;background:#e5f0e9;color:#145b50;font:inherit;font-weight:700;cursor:pointer}
+.mh-cal-add:hover{background:#145b50;color:#fff}
+
+/* مقترحات المحبرة: ولي الأمر + المعلم */
+.mh-font-btn{font-weight:800;font-size:.85rem}
+.mh-next-banner{display:flex;align-items:center;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #d9c48a;border-radius:16px;
+ background:linear-gradient(135deg,#fdf5e3,#e5f0e9);color:#17332e}
+.mh-next-icon{font-size:1.6rem}
+.mh-next-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mh-next-text small{color:#52675d}
+.mh-next-link{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;
+ background:#145b50;color:#fff;font-weight:700;text-decoration:none}
+.mh-install{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;
+ border:1px solid #bcd6c8;border-radius:16px;background:#eef6f1;color:#17332e}
+.mh-install span{flex:1;min-width:200px}
+.mh-install-btn{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:#145b50;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.mh-install-close{min-height:44px;padding:8px 12px;border:1px solid #bcd6c8;border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.mh-weekly-row{display:flex;justify-content:flex-start;margin:10px 0}
+.mh-weekly-btn{min-height:44px;padding:8px 16px;border:1px solid #145b50;border-radius:10px;background:#fff;color:#145b50;font:inherit;font-weight:700;cursor:pointer}
+.mh-weekly-btn:hover{background:#145b50;color:#fff}
+.btn-whatsapp{background:#e7f6ec!important;color:#128c4a!important}
+.mh-template-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.mh-template-row>span{font-weight:700;color:#52675d}
+.mh-notice-stats{margin:8px 0;padding:8px 12px;border-radius:10px;background:#f3f6f2;color:#47635c;font-size:.92rem}
+.mh-notice-stats strong{color:#b45309}
+.mh-unanswered-count{background:#b45309!important;color:#fff!important}
+@media(max-width:560px){.mh-next-banner{flex-wrap:wrap}.mh-next-link{width:100%;justify-content:center}}
