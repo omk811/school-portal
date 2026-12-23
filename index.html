@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="المحبرة - مساحة مخصصة لمتابعة واجبات وتنبيهات الأستاذ خليل البلوشي للصف الخامس.">
 <title>المحبرة | الأستاذ خليل البلوشي</title>
+<meta property="og:type" content="website"><meta property="og:locale" content="ar_OM"><meta property="og:site_name" content="المحبرة | الأستاذ خليل البلوشي"><meta property="og:title" content="المحبرة | الأستاذ خليل البلوشي"><meta property="og:description" content="ملاحظات وتنبيهات وواجبات اللغة العربية للصف الخامس، مع الجدول الدراسي وتقويم المهام."><meta property="og:url" content="https://omk811.github.io/school-portal/"><meta property="og:image" content="https://omk811.github.io/school-portal/icon-512.png"><meta name="twitter:card" content="summary">
 
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <style>
@@ -1019,7 +1021,7 @@ body.comment-dialog-open{overflow:hidden}
 .notice-search-clear[hidden]{display:none}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=1">
+<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=2">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
@@ -1042,6 +1044,7 @@ body.comment-dialog-open{overflow:hidden}
       </div>
       <div class="header-actions">
         <div id="hdate"></div>
+        <button class="icon-btn mh-font-btn" id="mhFontBtn" type="button" title="تكبير الخط" aria-label="تكبير خط القراءة">A+</button>
         <button class="icon-btn" id="refreshBtn" onclick="manualRefresh()" title="تحديث" aria-label="تحديث الملاحظات">
           <i class="fa fa-rotate" id="refreshIcon"></i>
         </button>
@@ -1090,6 +1093,9 @@ body.comment-dialog-open{overflow:hidden}
 <section class="mh-desktop-widget" id="mhUpcomingWidget" aria-labelledby="mhUpcomingTitle"><h2 id="mhUpcomingTitle">المهام القادمة</h2><p id="mhUpcomingScope" class="mh-desktop-muted">جميع الشعب</p><div id="mhUpcomingList"><p class="mh-desktop-muted">جاري تحميل المواعيد…</p></div><a href="calendar.html" class="mh-desktop-link">عرض تقويم المهام الكامل</a></section>
 <section class="mh-desktop-widget mh-desktop-schedule" id="mihSchedule" data-mode="dashboard" aria-labelledby="mhDashboardScheduleTitle"><h2 id="mhDashboardScheduleTitle">الحصة الحالية والقادمة</h2><p id="mhPhase" class="mh-desktop-muted">جاري تحديد التوقيت…</p><div id="mhLive" class="mh-live"></div><p id="mhStatus" class="mh-status" role="status" hidden></p><ul id="mhChanges" class="mh-changes" hidden></ul><button id="mhRefresh" type="button" class="mh-button">تحديث الحصص</button><a href="schedule.html" class="mh-desktop-link">عرض الجدول الدراسي الكامل</a></section>
 </div>
+    <section id="mhNextBanner" class="mh-next-banner" hidden aria-label="أقرب موعد دراسي"></section>
+    <div id="mhInstall" class="mh-install" hidden><span>📲 ثبّت «المحبرة» على هاتفك لتصل إلى الملاحظات بسرعة، حتى دون اتصال.</span><button type="button" id="mhInstallBtn" class="mh-install-btn">تثبيت التطبيق</button><button type="button" id="mhInstallClose" class="mh-install-close" aria-label="إخفاء تنبيه التثبيت">لاحقًا</button></div>
+    <div id="mhUpdate" class="mh-install" hidden><span>✨ تتوفر نسخة محدثة من المحبرة.</span><button type="button" id="mhUpdateBtn" class="mh-install-btn">تحديث الآن</button></div>
     <div class="feed-card" id="noticesBlock">
       <div class="card-header">
         <div class="card-title">
@@ -1114,6 +1120,7 @@ body.comment-dialog-open{overflow:hidden}
           <button class="pill" onclick="flt('alert',this)"><span class="mh-filter-icon" aria-hidden="true">🔔 </span>تنبيهات</button>
           <button class="pill" onclick="flt('announcement',this)"><span class="mh-filter-icon" aria-hidden="true">📣 </span>إعلانات</button>
         </div>
+        <div class="mh-weekly-row"><button type="button" id="mhWeeklyBtn" class="mh-weekly-btn">🖨 ملخص الأسبوع للطباعة</button></div>
         <div id="nList">
           <div class="skel-card">
             <div class="skel-row"><div class="skel-circle skeleton"></div><div style="flex:1"><div class="skel-big skeleton" style="width:55%"></div><div class="skel-line skeleton" style="width:35%"></div></div></div>
@@ -1177,7 +1184,10 @@ const REACTION_DEFS = [
 ];
 const REACTIONS_STORE_KEY='mihbara_parent_reactions_v1';
 const REACTION_MARKER_PREFIX='[[MIHBARA_REACTIONS:';
+const CLASS_STORE_KEY='mihbara_student_class_v1',LAST_VISIT_KEY='mihbara_last_visit_v1';
+let previousVisit=0;try{previousVisit=Number(localStorage.getItem(LAST_VISIT_KEY))||0;localStorage.setItem(LAST_VISIT_KEY,String(Date.now()));}catch{}
 let curClass='all', nFlt='all', searchQuery='';
+try{const savedClass=localStorage.getItem(CLASS_STORE_KEY);if(['5A','5B','5C'].includes(savedClass))curClass=savedClass;}catch{}
 const noticeStore={};
 
 function safeImageUrl(url){return window.MihbaraConfig?window.MihbaraConfig.safeImageUrl(url):String(url??'').trim();}
@@ -1262,7 +1272,7 @@ async function manualRefresh(){
  finally{btn.disabled=false;btn.classList.remove('spinning');}
 }
 function preparePublicData(d){return d?normalizeNoticeTitles(hydrateNoticeComments(d)):null;}
-function paint(d){if(!d)return;preparePublicData(d);renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
+function paint(d){if(!d)return;preparePublicData(d);renderNextBanner(d);renderDesktopTasks(d);window.MihbaraFinalExams?.sync(d);renderTicker(d);renderAnnouncementPopup(d);renderNotices(d);updateBadges(d);updateStats(d);}
 let lastPainted=null,publicRenderPending=null,retryTimer=0,retryDelay=10000;
 function queueRefresh(ok){
  clearTimeout(retryTimer);retryDelay=ok?10000:Math.min(retryDelay*2,60000);
@@ -1364,7 +1374,7 @@ function renderTicker(d){
 }
 
 function matchesNoticeSearch(n,q){if(!q)return true;const hay=normalizeSearch(displayNoticeTitle(n.title)+' '+stripBannerMarker(n.det));return normalizeSearch(q).split(' ').every(word=>hay.includes(word));}
-function renderNotices(d){const q=normalizeSearch(searchQuery);const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${Math.min(i,4)*0.025}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
+function renderNotices(d){const q=normalizeSearch(searchQuery);const list=MihbaraMeta.order((d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).filter(n=>(curClass==='all'||n.cls==='all'||n.cls===curClass)&&(nFlt==='all'||n.type===nFlt)&&matchesNoticeSearch(n,q)));const commentsByNotice=new Map();(d.queries||[]).forEach(q=>{const key=String(q.noticeId??'');if(!key)return;if(!commentsByNotice.has(key))commentsByNotice.set(key,[]);commentsByNotice.get(key).push(q);});const el=document.getElementById('nList');if(!list.length){el.innerHTML=`<div class="empty-state"><span class="e-icon">📭</span><p>${q?'لا توجد ملاحظات مطابقة للبحث الحالي':'لا توجد تحديثات لهذه الشعبة حالياً'}</p></div>`;return;}el.innerHTML=list.map((n,i)=>{const storeId='n_'+(n.id||i), noticeId=String(n.id||i), imgSrc=safeImageUrl(n.img);noticeStore[storeId]={title:displayNoticeTitle(n.title)||'',det:stripBannerMarker(n.det),img:imgSrc};const t=TN[n.type]||{label:n.type||'تحديث',icon:'📌',cls:'hw'};const comments=commentsByNotice.get(noticeId)||[];return`<div class="notice-item type-${escapeHtml(n.type||'homework')}" style="animation-delay:${Math.min(i,4)*0.025}s" id="${storeId}" data-type-glyph="${t.icon}"><div class="notice-author"><div class="author-avatar ${t.cls}">${t.icon}</div><div class="author-meta"><div class="author-name">الأستاذ خليل البلوشي <span class="type-badge ${escapeHtml(n.type)}">${t.label}</span><span class="cls-badge">${escapeHtml(CN[n.cls]||n.cls||'')}</span></div><div class="author-date">${escapeHtml(MihbaraMeta.read(n).publish?MihbaraMeta.timeLabel(MihbaraMeta.read(n).publish):formatCommentDate(n.date))}</div></div></div>${MihbaraMeta.pinned(n)?'<span class="mh-pinned">📌 مثبّت</span>':''}${previousVisit&&(MihbaraMeta.read(n).publish||Date.parse(n.date)||0)>previousVisit?'<span class="mh-new-badge">جديد منذ آخر زيارة</span>':''}<div class="notice-title">${makeLinks(displayNoticeTitle(n.title)||'')}</div>${MihbaraMeta.read(n).due?'<div class="mh-due">📅 '+escapeHtml((MihbaraMeta.eventNames[MihbaraMeta.read(n).event]||'موعد')+' · '+MihbaraMeta.dateLabel(MihbaraMeta.read(n).due))+'</div>':''}${MihbaraReadMore.render(stripBannerMarker(n.det),'post-'+noticeId,'notice-det',makeLinks)}${imgSrc?`<img src="${escapeHtml(imgSrc)}" class="notice-img" alt="مرفق" loading="lazy" decoding="async" data-img-src="${escapeHtml(imgSrc)}">`:''}<div class="notice-actions"><button class="action-btn btn-copy" data-id="${storeId}"><i class="fa fa-copy"></i> نسخ</button><button class="action-btn btn-share" data-id="${storeId}"><i class="fa fa-share-nodes"></i> مشاركة</button><button class="action-btn btn-whatsapp" data-id="${storeId}"><i class="fa-brands fa-whatsapp"></i> واتساب</button></div>${renderReactionBar(n)}${renderCommentArea(n,comments,noticeId)}</div>`;}).join('');}
 
 
 function renderCommentList(comments){
@@ -1462,7 +1472,7 @@ function renderDesktopTasks(d){
  for(const {n,m} of tasks){const row=add('article','mh-desktop-task','');row.append(add('small','mh-desktop-task-date',(m.due===today?'اليوم · ':'')+MihbaraMeta.dateLabel(m.due)+' · '+(MihbaraMeta.eventNames[m.event]||'موعد')),add('strong','',displayNoticeTitle(n.title)),add('small','mh-desktop-muted',CN[n.cls]||''));root.append(row);}
 }
 function updateStats(d){const sN=document.getElementById('statNotices'),sR=document.getElementById('statReplies');if(sN)sN.textContent=(d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).length;if(sR){const ids=new Set((d.notices||[]).filter(n=>!hasTickerOnlyMarker(n)&&!isCalendarTask(n)).map(n=>String(n.id)));sR.textContent=(d.queries||[]).filter(q=>q.status==='replied'&&ids.has(String(q.noticeId??String(q.student||'').replace(/^@post:/,'')))).length;}}
-function setClass(c){curClass=c;window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){paint(cached);lastPainted=cached;}else render();}
+function setClass(c){curClass=c;try{if(c==='all')localStorage.removeItem(CLASS_STORE_KEY);else localStorage.setItem(CLASS_STORE_KEY,c);}catch{}window.MihbaraSchedule?.selectClass(c);document.querySelectorAll('.mh-public-nav a[href^="schedule.html"],.mh-public-nav a[href^="calendar.html"],.mh-desktop-rail a[href^="schedule.html"],.mh-desktop-rail a[href^="calendar.html"]').forEach(a=>{a.href=a.getAttribute('href').split('?')[0]+(c==='all'?'':'?class='+encodeURIComponent(c));});document.querySelectorAll('.ctab').forEach(tab=>tab.classList.toggle('active',tab.dataset.class===c));const cached=readPublicCache();if(cached){paint(cached);lastPainted=cached;}else render();}
 function flt(f,btn){nFlt=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const cached=readPublicCache();if(cached)renderNotices(cached);}
 
 function copyNotice(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');let txt=[item.title,item.det].filter(Boolean).join('\n\n')||'لا يوجد نص';if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(()=>showToast('✅ تم نسخ النص','ok')).catch(()=>fallbackCopy(txt));}else{fallbackCopy(txt);}}
@@ -1480,7 +1490,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{const button=e.target.closest('.reaction-btn');if(button&&!button.disabled)toggleNoticeReaction(button.dataset.noticeId,button.dataset.reaction,button);});
 document.addEventListener('submit',e=>{const form=e.target.closest('.comment-form');if(form){e.preventDefault();submitNoticeComment(form);}});
-document.addEventListener('click',e=>{const copyBtn=e.target.closest('.btn-copy');if(copyBtn){copyNotice(copyBtn.dataset.id);return;}const shareBtn=e.target.closest('.btn-share');if(shareBtn){shareNotice(shareBtn.dataset.id);return;}const img=e.target.closest('.notice-img');if(img&&img.dataset.imgSrc){document.getElementById('fullImg').src=img.dataset.imgSrc;document.getElementById('imgModal').classList.add('open');}});
+document.addEventListener('click',e=>{const copyBtn=e.target.closest('.btn-copy');if(copyBtn){copyNotice(copyBtn.dataset.id);return;}const shareBtn=e.target.closest('.btn-share');if(shareBtn){shareNotice(shareBtn.dataset.id);return;}const waBtn=e.target.closest('.btn-whatsapp');if(waBtn){shareWhatsApp(waBtn.dataset.id);return;}const img=e.target.closest('.notice-img');if(img&&img.dataset.imgSrc){document.getElementById('fullImg').src=img.dataset.imgSrc;document.getElementById('imgModal').classList.add('open');}});
 document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.target.closest('.ctab');if(tab&&tab.dataset.class)setClass(tab.dataset.class);});
 (function(){
   const input=document.getElementById('noticeSearch'),clearBtn=document.getElementById('noticeSearchClear');
@@ -1497,10 +1507,83 @@ document.getElementById('tabsBar').addEventListener('click',e=>{const tab=e.targ
 
 (function(){const hdr=document.getElementById('mainHeader');let lastY=window.scrollY,ticking=false;function onScroll(){const y=window.scrollY;if(y>80){if(y>lastY+5)hdr.classList.add('header-hidden');else if(lastY>y+5)hdr.classList.remove('header-hidden');}else{hdr.classList.remove('header-hidden');}lastY=y;ticking=false;}window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(onScroll);ticking=true;}},{passive:true});})();
 
+
+/* ===== مقترحات تجربة ولي الأمر ===== */
+function shareWhatsApp(storeId){const item=noticeStore[storeId];if(!item)return showToast('❌ لا توجد بيانات','err');
+  const txt=[item.title,item.det,'المحبرة: '+window.location.href.split('#')[0]].filter(Boolean).join('\n\n');
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');}
+function omanToday(){return MihbaraMeta.toInput(Date.now()).slice(0,10);}
+function upcomingTasks(d,days){
+  const today=omanToday(),limit=new Date(Date.parse(today+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
+  return (d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&(curClass==='all'||n.cls==='all'||n.cls===curClass))
+    .map(n=>({n,m:MihbaraMeta.read(n)})).filter(x=>x.m.due&&x.m.due>=today&&x.m.due<=limit)
+    .sort((a,b)=>a.m.due.localeCompare(b.m.due));
+}
+function renderNextBanner(d){
+  const box=document.getElementById('mhNextBanner');if(!box)return;
+  const next=upcomingTasks(d,365)[0];
+  if(!next){box.hidden=true;box.innerHTML='';return;}
+  const days=Math.round((Date.parse(next.m.due+'T12:00:00Z')-Date.parse(omanToday()+'T12:00:00Z'))/86400000);
+  const when=days===0?'اليوم':days===1?'غدًا':'بعد '+days+' أيام';
+  box.innerHTML='<span class="mh-next-icon" aria-hidden="true">⏳</span><div class="mh-next-text"><strong>'
+    +escapeHtml((MihbaraMeta.eventNames[next.m.event]||'موعد')+': '+displayNoticeTitle(next.n.title))+'</strong>'
+    +'<small>'+escapeHtml(when+' · '+MihbaraMeta.dateLabel(next.m.due)+' · '+(CN[next.n.cls]||next.n.cls||''))+'</small></div>'
+    +'<a class="mh-next-link" href="calendar.html'+(curClass==='all'?'':'?class='+encodeURIComponent(curClass))+'">تقويم المهام</a>';
+  box.hidden=false;
+}
+function buildWeeklySummaryHtml(d){
+  const tasks=upcomingTasks(d,7);
+  const since=Date.now()-7*86400000;
+  const notes=(d.notices||[]).filter(n=>MihbaraMeta.isVisible(n)&&!hasTickerOnlyMarker(n)&&!isCalendarTask(n)
+    &&(curClass==='all'||n.cls==='all'||n.cls===curClass)
+    &&((MihbaraMeta.read(n).publish||Date.parse(n.date)||0)>=since));
+  const li=(title,sub)=>'<li><strong>'+escapeHtml(title)+'</strong>'+(sub?'<br><small>'+escapeHtml(sub)+'</small>':'')+'</li>';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملخص الأسبوع | المحبرة</title>'
+    +'<style>body{font-family:Tahoma,Arial,sans-serif;color:#17332e;margin:32px;line-height:1.9}h1{color:#145b50;border-bottom:3px solid #c9a227;padding-bottom:8px}h2{color:#145b50;margin-top:28px}li{margin-bottom:12px}small{color:#52675d}.foot{margin-top:36px;color:#52675d;font-size:.9rem}</style></head><body>'
+    +'<h1>المحبرة — ملخص الأسبوع</h1><p>'+escapeHtml(curClass==='all'?'جميع الشعب':(CN[curClass]||curClass))+' · اللغة العربية · الصف الخامس · الأستاذ خليل البلوشي</p>'
+    +'<h2>مواعيد الأيام السبعة القادمة</h2>'+(tasks.length?'<ul>'+tasks.map(x=>li(displayNoticeTitle(x.n.title),(MihbaraMeta.eventNames[x.m.event]||'موعد')+' · '+MihbaraMeta.dateLabel(x.m.due))).join('')+'</ul>':'<p>لا مواعيد مسجلة في الأيام السبعة القادمة.</p>')
+    +'<h2>أحدث الملاحظات</h2>'+(notes.length?'<ul>'+notes.map(n=>li(displayNoticeTitle(n.title),stripBannerMarker(n.det).slice(0,220))).join('')+'</ul>':'<p>لا ملاحظات جديدة هذا الأسبوع.</p>')
+    +'<p class="foot">من المحبرة: '+escapeHtml(window.location.href.split('#')[0])+'</p>'
+    +'<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),300))<\/script></body></html>';
+}
+function printWeeklySummary(){
+  const d=readPublicCache();if(!d)return showToast('بانتظار تحميل البيانات','err');
+  const w=window.open('','_blank');if(!w)return showToast('اسمح بالنوافذ المنبثقة لطباعة الملخص','err');
+  w.document.write(buildWeeklySummaryHtml(d));w.document.close();
+}
+document.getElementById('mhWeeklyBtn')?.addEventListener('click',printWeeklySummary);
+/* تكبير الخط */
+(function(){
+  const KEY='mihbara_font_scale_v1',steps=[100,112,125];let idx=0;
+  try{idx=Math.max(0,steps.indexOf(Number(localStorage.getItem(KEY))||100));}catch{}
+  const apply=()=>{document.documentElement.style.fontSize=steps[idx]+'%';
+    const b=document.getElementById('mhFontBtn');if(b)b.setAttribute('aria-label','حجم الخط الحالي '+steps[idx]+'٪، اضغط للتكبير');};
+  apply();
+  document.getElementById('mhFontBtn')?.addEventListener('click',()=>{
+    idx=(idx+1)%steps.length;apply();
+    try{localStorage.setItem(KEY,String(steps[idx]));}catch{}
+    showToast('حجم الخط: '+steps[idx]+'٪','ok');
+  });
+})();
+/* إرشاد التثبيت */
+(function(){
+  const box=document.getElementById('mhInstall'),btn=document.getElementById('mhInstallBtn'),close=document.getElementById('mhInstallClose');
+  if(!box)return;
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+  let dismissed=false;try{dismissed=localStorage.getItem('mihbara_install_dismissed_v1')==='1';}catch{}
+  if(standalone||dismissed)return;
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;box.hidden=false;});
+  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isIos){box.querySelector('span').textContent='📲 لتثبيت «المحبرة» على هاتفك: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».';btn.hidden=true;box.hidden=false;}
+  btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;box.hidden=true;});
+  close.addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('mihbara_install_dismissed_v1','1');}catch{}});
+})();
+
 updateClock();
 setInterval(updateClock, 60000);
 const cached = readPublicCache();
-if(cached){paint(cached);lastPainted=cached;}
+if(curClass!=='all')setClass(curClass);else if(cached){paint(cached);lastPainted=cached;}
 setStatus();render();
 window.addEventListener('online',()=>render());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!commentDialogOpen()&&!mhCommentSending&&Date.now()-publicData.updatedAt()>60000)render();});
@@ -1517,7 +1600,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!commentD
     <div class="announcement-footer"><button class="announcement-dismiss" type="button" onclick="closeAnnouncementPopup()">إغلاق</button></div>
   </section>
 </div>
-<script>if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const sw=reg.installing;if(!sw)return;sw.addEventListener('statechange',()=>{if(sw.state==='installed'&&navigator.serviceWorker.controller){const box=document.getElementById('mhUpdate');if(box)box.hidden=false;}});});}).catch(()=>{});document.getElementById('mhUpdateBtn')?.addEventListener('click',()=>window.location.reload());});}</script>
 <button id="mhBackTop" class="mh-back-top" type="button" aria-label="العودة إلى أعلى الصفحة" title="العودة إلى أعلى الصفحة" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>
 (() => {

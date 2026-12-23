@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
 :root {
@@ -330,7 +331,7 @@ a { text-decoration: none; color: inherit; }
 .mh-text-preview[hidden],.mh-text-full[hidden]{display:none!important}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=1">
+<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=2">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
@@ -496,7 +497,7 @@ a { text-decoration: none; color: inherit; }
               <button class="filter-btn" data-flt="alert" onclick="setFilter('alert')">🔔 تنبيهات</button>
               <button class="filter-btn" data-flt="announcement" onclick="setFilter('announcement')">📣 إعلانات</button>
               <button class="filter-btn" data-flt="tasks" onclick="setFilter('tasks')">📅 مهام التقويم</button>
-              <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button><button class="filter-btn" data-flt="unanswered" onclick="setFilter('unanswered')">بانتظار الرد</button>
+              <button class="filter-btn" data-flt="comments" onclick="setFilter('comments')">💬 ذات التعليقات</button><button class="filter-btn" data-flt="unanswered" onclick="setFilter('unanswered')">بانتظار الرد <span class="cbdg mh-unanswered-count" id="mhUnansweredCount" hidden>0</span></button>
             </div>
             <div class="mh-work-tools"><label for="mhTeacherSearch">بحث في المنشورات</label><input id="mhTeacherSearch" type="search" placeholder="عنوان أو كلمة من التفاصيل" autocomplete="off" oninput="renderNotices()"><button type="button" class="mh-button" onclick="document.getElementById('mhTeacherSearch').value='';renderNotices()">مسح</button><span id="mhTeacherCount" role="status"></span></div><div id="noticesList"></div>
           </div>
@@ -560,6 +561,7 @@ a { text-decoration: none; color: inherit; }
   <div class="modal">
     <button class="modal-close" onclick="closeModal()"><i class="fa fa-times"></i></button>
     <div class="modal-title" id="mhModalTitle">إضافة ملاحظة جديدة</div>
+    <div class="mh-template-row" role="group" aria-label="قوالب ملاحظات جاهزة"><span>قالب جاهز:</span><button type="button" class="mh-button" onclick="applyNoticeTemplate('homework')">📝 واجب</button><button type="button" class="mh-button" onclick="applyNoticeTemplate('exam')">📅 اختبار</button><button type="button" class="mh-button" onclick="applyNoticeTemplate('alert')">🔔 تنبيه</button><button type="button" class="mh-button" onclick="applyNoticeTemplate('praise')">🌟 إشادة</button></div>
     <div class="m-row">
       <div>
         <label class="m-label">نوع الملاحظة</label>
@@ -791,6 +793,7 @@ function render() {
 }
 
 function renderNotices() {
+  updateUnansweredCount();
   const el = document.getElementById('noticesList');
   const list = MihbaraMeta.order(getFiltered());
   document.getElementById('mhTeacherCount').textContent=MihbaraDate.digits(list.length)+' منشور';
@@ -811,7 +814,7 @@ function renderNotices() {
       </div>
       <div class="notice-title">${makeLinks(displayNoticeTitle(n.title))}</div>
       ${noticeMetaBadges(n)}
-      <div class="mh-edit-row"><button type="button" class="mh-button" onclick="editNotice(${Number(n.id)})"><i class="fa fa-pen"></i> تعديل</button></div>
+      <div class="mh-edit-row"><button type="button" class="mh-button" onclick="editNotice(${Number(n.id)})"><i class="fa fa-pen"></i> تعديل</button><button type="button" class="mh-button" onclick="duplicateNotice(${Number(n.id)})"><i class="fa fa-copy"></i> نسخ كملاحظة جديدة</button></div>${noticeStatsLine(n)}
       ${MihbaraReadMore.render(stripBannerMarker(n.det),'teacher-'+n.id,'notice-det',makeLinks)}
       ${(() => { const safeSrc = window.MihbaraConfig ? window.MihbaraConfig.safeImageUrl(n.img) : (n.img || ''); return safeSrc ? `<img class="notice-img" src="${escHtml(safeSrc)}" loading="lazy" decoding="async" alt="مرفق الملاحظة">` : ''; })()}
       ${renderNoticeReactions(n)}
@@ -1046,6 +1049,47 @@ function openModal(id=null,asTask=false) {
   removeNoticeImage();if(n?.img){imgBase64=n.img;get('previewImg').src=n.img;get('previewImg').className='preview-img show';get('mhRemoveImg').hidden=false;setNoticeImageState('الصورة الحالية مرفقة. يمكنك استبدالها أو إزالتها.');}
   get('modalOverlay').classList.add('open');
 }
+
+/* ===== مقترحات لوحة المعلم ===== */
+const NOTICE_TEMPLATES={
+  homework:{type:'homework',title:'واجب: ',det:'أبنائي الطلاب،\nالمطلوب: \nالموعد: \nبارك الله فيكم.'},
+  exam:{type:'alert',title:'اختبار قصير: ',det:'أبنائي الطلاب،\nسيكون الاختبار في: \nالموضوعات: \nاستعدوا جيدًا، وبالتوفيق.'},
+  alert:{type:'alert',title:'تنبيه مهم: ',det:'أولياء الأمور الكرام،\nنلفت انتباهكم إلى: \nشاكرين تعاونكم.'},
+  praise:{type:'announcement',title:'إشادة وتميّز 🌟',det:'نبارك لأبنائنا المتميزين: \nبارك الله فيهم، وإلى مزيد من التفوق.'}
+};
+function applyNoticeTemplate(key){
+  const t=NOTICE_TEMPLATES[key];if(!t)return;
+  const title=document.getElementById('m-title'),det=document.getElementById('m-det');
+  if((title.value.trim()||det.value.trim())&&!confirm('سيستبدل القالب العنوان والتفاصيل الحالية. متابعة؟'))return;
+  document.getElementById('m-type').value=t.type;title.value=t.title;det.value=t.det;title.focus();
+  if(typeof syncTaskDestination==='function')syncTaskDestination();
+}
+function duplicateNotice(id){
+  openModal(id);
+  if(!document.getElementById('modalOverlay').classList.contains('open'))return;
+  editingNoticeId=null;taskMode=false;
+  document.getElementById('m-publish').value='';document.getElementById('m-pin').value='';
+  document.getElementById('m-due').value='';
+  if(typeof syncTaskDestination==='function')syncTaskDestination();
+  document.getElementById('mhModalTitle').textContent='إضافة ملاحظة جديدة (نسخة)';
+  toast('نُسخت الملاحظة؛ عدّلها ثم احفظها منشورًا جديدًا');
+}
+function noticeStatsLine(n){
+  const comments=(appData?.queries||[]).filter(q=>commentNoticeId(q)===String(n.id));
+  const unanswered=comments.filter(q=>!String(q.reply||'').trim()).length;
+  const match=String(n.det||'').match(/\[\[MIHBARA_REACTIONS:([^\]]*)\]\]/);
+  let reactions=0;
+  if(match)match[1].split(';').forEach(part=>{const v=Number(part.split('=')[1]);if(Number.isFinite(v))reactions+=Math.max(0,v);});
+  return '<div class="mh-notice-stats">💬 '+comments.length+' تعليق'
+    +(unanswered?' · <strong>'+unanswered+' بانتظار الرد</strong>':'')
+    +' · ❤️ '+reactions+' تفاعل</div>';
+}
+function updateUnansweredCount(){
+  const el=document.getElementById('mhUnansweredCount');if(!el)return;
+  const count=visibleParentComments().filter(q=>!String(q.reply||'').trim()).length;
+  el.textContent=count;el.hidden=!count;
+}
+
 function editNotice(id){openModal(id);}
 function closeModal(force=false) { if(noticeSaving&&!force)return;imageRequest++;imagePending=false;imageFailed=false; document.getElementById('modalOverlay').classList.remove('open'); }
 function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
