@@ -1021,7 +1021,7 @@ body.comment-dialog-open{overflow:hidden}
 .notice-search-clear[hidden]{display:none}
 </style>
 
-<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=3">
+<link rel="stylesheet" href="identity.css?v=20261207desktop"><link rel="stylesheet" href="design.css?v=4">
 <link rel="icon" href="brand.svg" type="image/svg+xml">
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
@@ -1095,8 +1095,6 @@ body.comment-dialog-open{overflow:hidden}
 </div>
     <section id="mhLiveBanner" class="mh-live-banner" hidden aria-label="الحصة المباشرة"></section>
     <section id="mhNextBanner" class="mh-next-banner" hidden aria-label="أقرب موعد دراسي"></section>
-    <div id="mhInstall" class="mh-install" hidden><span>📲 ثبّت «المحبرة» على هاتفك لتصل إلى الملاحظات بسرعة، حتى دون اتصال.</span><button type="button" id="mhInstallBtn" class="mh-install-btn">تثبيت التطبيق</button><button type="button" id="mhInstallClose" class="mh-install-close" aria-label="إخفاء تنبيه التثبيت">لاحقًا</button></div>
-    <div id="mhUpdate" class="mh-install" hidden><span>✨ تتوفر نسخة محدثة من المحبرة.</span><button type="button" id="mhUpdateBtn" class="mh-install-btn">تحديث الآن</button></div>
     <div class="feed-card" id="noticesBlock">
       <div class="card-header">
         <div class="card-title">
@@ -1573,20 +1571,7 @@ document.getElementById('mhWeeklyBtn')?.addEventListener('click',printWeeklySumm
     showToast('حجم الخط: '+steps[idx]+'٪','ok');
   });
 })();
-/* إرشاد التثبيت */
-(function(){
-  const box=document.getElementById('mhInstall'),btn=document.getElementById('mhInstallBtn'),close=document.getElementById('mhInstallClose');
-  if(!box)return;
-  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
-  let dismissed=false;try{dismissed=localStorage.getItem('mihbara_install_dismissed_v1')==='1';}catch{}
-  if(standalone||dismissed)return;
-  let deferred=null;
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;box.hidden=false;});
-  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  if(isIos){box.querySelector('span').textContent='📲 لتثبيت «المحبرة» على هاتفك: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».';btn.hidden=true;box.hidden=false;}
-  btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;box.hidden=true;});
-  close.addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('mihbara_install_dismissed_v1','1');}catch{}});
-})();
+
 
 
 /* ===== المحفوظات والأرشيف والبث المباشر والإحصاء ===== */
@@ -1689,7 +1674,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!commentD
     <div class="announcement-footer"><button class="announcement-dismiss" type="button" onclick="closeAnnouncementPopup()">إغلاق</button></div>
   </section>
 </div>
-<script>if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const sw=reg.installing;if(!sw)return;sw.addEventListener('statechange',()=>{if(sw.state==='installed'&&navigator.serviceWorker.controller){const box=document.getElementById('mhUpdate');if(box)box.hidden=false;}});});}).catch(()=>{});document.getElementById('mhUpdateBtn')?.addEventListener('click',()=>window.location.reload());});}</script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 <button id="mhBackTop" class="mh-back-top" type="button" aria-label="العودة إلى أعلى الصفحة" title="العودة إلى أعلى الصفحة" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <script>
 (() => {
