@@ -1,7 +1,7 @@
 /* المحبرة: ملفات الواجهة العامة فقط. لا تُخزّن بيانات المعلم أو طلبات Google Apps Script. */
-const CACHE='mihbara-public-v20261223-deep-proposals';
+const CACHE='mihbara-public-v20261223-no-prompts';
 const ROOT=new URL('./',self.location.href);
-const PUBLIC=['./','./index.html','./schedule.html','./links.html','./calendar.html','./config.js?v=1','./date-time.js?v=1','./notice-meta.js?v=3','./read-more.js?v=2','./calendar.js?v=8','./public-data.js?v=2','./manifest.json','./brand.svg','./icon-192.png','./icon-512.png','./identity.css?v=20261207desktop','./design.css?v=3','./timetable-data.js?v=20261202a','./schedule.js?v=20261218fast'];
+const PUBLIC=['./','./index.html','./schedule.html','./links.html','./calendar.html','./config.js?v=1','./date-time.js?v=1','./notice-meta.js?v=3','./read-more.js?v=2','./calendar.js?v=8','./public-data.js?v=2','./manifest.json','./brand.svg','./icon-192.png','./icon-512.png','./identity.css?v=20261207desktop','./design.css?v=4','./timetable-data.js?v=20261202a','./schedule.js?v=20261218fast'];
 const URLS=new Set(PUBLIC.map(path=>new URL(path,ROOT).href));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('mihbara-public-')||k==='khalil-app-v2')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

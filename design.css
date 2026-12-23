@@ -139,11 +139,7 @@ input:focus,textarea:focus,select:focus{
 .mh-next-text small{color:#52675d}
 .mh-next-link{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;
  background:#145b50;color:#fff;font-weight:700;text-decoration:none}
-.mh-install{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;
  border:1px solid #bcd6c8;border-radius:16px;background:#eef6f1;color:#17332e}
-.mh-install span{flex:1;min-width:200px}
-.mh-install-btn{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:#145b50;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.mh-install-close{min-height:44px;padding:8px 12px;border:1px solid #bcd6c8;border-radius:10px;background:#fff;font:inherit;cursor:pointer}
 .mh-weekly-row{display:flex;justify-content:flex-start;margin:10px 0}
 .mh-weekly-btn{min-height:44px;padding:8px 16px;border:1px solid #145b50;border-radius:10px;background:#fff;color:#145b50;font:inherit;font-weight:700;cursor:pointer}
 .mh-weekly-btn:hover{background:#145b50;color:#fff}
