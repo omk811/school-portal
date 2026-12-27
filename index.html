@@ -1066,6 +1066,38 @@ body.comment-dialog-open{overflow:hidden}
 <div class="page-wrap mh-notices-page">
   <main class="feed" id="mhMain">
 
+
+    <style>
+    .mh-break{position:relative;overflow:hidden;margin-bottom:16px;padding:22px;border-radius:20px;background:linear-gradient(135deg,#0b3d36,#145b50 75%);border-bottom:5px solid #c69a50;color:#fff;box-shadow:0 12px 30px rgba(11,61,54,.18)}
+    .mh-break::after{content:"ض";position:absolute;inset-inline-end:4px;top:-44px;font-size:150px;font-weight:900;color:rgba(198,154,80,.16);line-height:1;pointer-events:none}
+    .mh-break .mh-break-kicker{display:inline-block;background:rgba(198,154,80,.2);border:1px solid rgba(198,154,80,.55);color:#f2d59d;border-radius:999px;padding:2px 14px;font-size:.82rem;font-weight:800;margin-bottom:8px}
+    .mh-break h2{margin:0 0 6px;font-size:clamp(1.35rem,4vw,1.8rem);font-weight:900;color:#fff}
+    .mh-break p{margin:0;color:#e8f2ec;line-height:1.9;max-width:62ch}
+    .mh-break .mh-break-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .mh-break .mh-break-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 14px;font-weight:700}
+    .mh-break .mh-break-chip b{color:#f2d59d}
+    #mhShortExams[hidden],#mhUpcomingWidget[hidden],#mihSchedule[hidden],#mhNextBanner[hidden],#mhLiveBanner[hidden]{display:none!important}
+    </style>
+    <section class="mh-break" id="mhBreak" hidden aria-label="إجازة منتصف العام الدراسي">
+      <span class="mh-break-kicker">انتهت الامتحانات النهائية للفصل الأول</span>
+      <h2>إجازة منتصف العام الدراسي</h2>
+      <p>أبنائي الطلاب، إجازة سعيدة تستريحون فيها وتجددون نشاطكم، وتقرؤون فيها ما تحبون. المحبرة باقية لكم بملاحظاتها وروابطها المفيدة، ونلتقي بكم في الفصل الدراسي الثاني بإذن الله.</p>
+      <div class="mh-break-meta">
+        <span class="mh-break-chip">الإجازة من <b>٢٨ ديسمبر ٢٠٢٦</b> إلى <b>٣٠ يناير ٢٠٢٧</b></span>
+        <span class="mh-break-chip" id="mhBreakDays"></span>
+      </div>
+    </section>
+    <script>
+    document.addEventListener('DOMContentLoaded',function(){
+      var start=new Date(2026,11,28),end=new Date(2027,0,30,23,59,59),now=new Date();
+      if(now<start||now>end)return;
+      var banner=document.getElementById('mhBreak');if(banner)banner.hidden=false;
+      var days=Math.ceil((new Date(2027,0,31)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+      var chip=document.getElementById('mhBreakDays');
+      if(chip)chip.innerHTML=days>1?('تبقّى على نهاية الإجازة <b>'+days.toLocaleString('ar-EG')+' يومًا</b>'):'اليوم آخر أيام الإجازة';
+      ['mhShortExams','mhUpcomingWidget','mihSchedule','mhNextBanner','mhLiveBanner'].forEach(function(id){var el=document.getElementById(id);if(el)el.hidden=true;});
+    });
+    </script>
         <div class="ticker-card" id="featuredTicker" hidden aria-label="الإعلانات المختارة">
       <span class="ticker-label"><i class="fa fa-bullhorn"></i> إعلانات</span>
       <div class="ticker-window"><div class="ticker-track" id="tickerTrack"></div></div>
