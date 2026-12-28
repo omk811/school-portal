@@ -10,7 +10,7 @@ function clean(d){
  if(!valid(d))throw Error('Invalid public data');
  const notices=d.notices.filter(n=>n&&window.MihbaraMeta.isVisible(n));
  const ids=new Set(notices.map(n=>String(n.id)));
- const queries=d.queries.filter(q=>q&&/^@post:\d+$/.test(String(q.student||''))&&ids.has(String(q.student).slice(6)));
+ const queries=d.queries.filter(q=>q&&/^@post:\d+$/.test(String(q.student||''))&&ids.has(String(q.student).slice(6))&&String(q.status||'')!=='pending');
  return {notices,queries};
 }
 function notify(){listeners.forEach(fn=>{try{fn(snapshot?.data||null);}catch{}});}
