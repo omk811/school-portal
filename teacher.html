@@ -919,10 +919,11 @@ function renderParentComment(q,unlinked=false){
   return `<article class="comment-admin-item" data-comment-id="${id}">
     <div class="comment-admin-meta"><strong>${escHtml(q.name || 'ولي أمر')}</strong><span>${escHtml(CLASS_NAMES[q.cls] || q.cls || '')} · ${escHtml(formatCommentDate(q.date))}</span></div>
     ${unlinked?`<div class="comment-topic">حول: ${escHtml(displayNoticeTitle(q.noticeTitle) || 'تعليق قديم أو منشور غير متاح')}</div><form class="comment-link-form" onsubmit="linkCommentToNotice(event,${id})"><select required aria-label="اختر الموضوع" ${pending?'disabled':''}><option value="">اربط التعليق بموضوع</option>${options}</select><button type="submit" ${pending?'disabled':''}>ربط التعليق</button></form>`:''}
-    <div class="comment-admin-text">${makeLinks(q.msg || '')}</div><span class="mh-reply-state">${q.reply?'تم الرد':'بانتظار الرد'}</span>
+    <div class="comment-admin-text">${makeLinks(q.msg || '')}</div><span class="mh-reply-state">${q.status==='pending'?'بانتظار الاعتماد':q.reply?'تم الرد':'بانتظار الرد'}</span>
     ${q.reply?`<div class="comment-admin-reply"><strong>رد الأستاذ خليل:</strong> ${makeLinks(q.reply)}</div>`:''}
     <form class="comment-reply-box" onsubmit="sendCommentReply(event,${id})">
       <textarea maxlength="500" aria-label="رد الأستاذ" placeholder="اكتب ردك ليظهر أسفل التعليق" oninput="rememberCommentDraft(${id},this.value)" ${pending?'disabled':''}>${escHtml(draft)}</textarea>
+      ${q.status==='pending'?`<button type="button" onclick="approveParentComment(${id})" ${pending?'disabled':''}><i class="fa fa-check"></i> اعتماد ونشر</button>`:''}
       <button type="submit" ${pending?'disabled':''}><i class="fa fa-reply"></i> ${q.reply?'تحديث الرد':'إرسال الرد'}</button>
       <button type="button" class="comment-delete" onclick="deleteParentComment(${id})" ${pending?'disabled':''}><i class="fa fa-trash"></i> حذف</button>
     </form>
@@ -951,6 +952,18 @@ function renderComments(){
 }
 function refreshCommentLayout(){if(!appData)return;if(['comments','unanswered'].includes(noticeFilter))renderNotices();else renderComments();}
 
+async function approveParentComment(id){
+  const key=String(id),q=appData?.queries?.find(item=>Number(item.id)===Number(id));
+  if(!q||commentPending.has(key))return;
+  commentPending.add(key);renderComments();
+  try{
+    await apiPost('updateQuery',{id:key,status:'new',reply:q.reply||''});
+    q.status='new';saveCache(appData);toast('✅ اعتُمد التعليق ونُشر');
+  }catch(error){
+    if(error.code==='AUTH_REQUIRED')handleLogout();
+    toast('⚠️ تعذر اعتماد التعليق. حاول مجدداً','warn');
+  }finally{commentPending.delete(key);refreshCommentLayout();}
+}
 async function sendCommentReply(event,id){
   event.preventDefault();
   const key=String(id),form=event.currentTarget,textarea=form.querySelector('textarea'),reply=textarea.value.trim();

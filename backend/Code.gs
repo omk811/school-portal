@@ -176,7 +176,7 @@ function loadPublicData(params) {
   const allIds = new Set(visible.map(function(n) { return String(n.id); }));
   const allComments = all.queries.filter(function(q) {
     const match = String(q.student || '').match(/^@post:(\d+)$/);
-    return match && allIds.has(match[1]);
+    return match && allIds.has(match[1]) && String(q.status || '') !== 'pending';
   });
   // البصمة على البيانات الكاملة دائمًا، حتى مع الدفعات.
   const hash = hashString_(JSON.stringify({ notices: visible.map(publicNotice_), queries: allComments }));
@@ -523,7 +523,7 @@ function addComment(p) {
   const id = nextId_('qId', sheet);
   const date = Utilities.formatDate(new Date(), 'Asia/Muscat', 'dd/MM/yyyy HH:mm');
   const q = { id: id, name: name, student: '@post:' + noticeId, cls: cls,
-    msg: msg, date: date, status: 'new', reply: '' };
+    msg: msg, date: date, status: 'pending', reply: '' }; // إشراف قبل النشر: لا يظهر للزوار حتى يعتمده المعلم
   sheet.appendRow([q.id, safeText_(q.name), q.student, q.cls, safeText_(q.msg), q.date, q.status, q.reply]);
   invalidatePublicCache_();
   return { status: 'success', comment: q };

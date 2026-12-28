@@ -1026,7 +1026,7 @@ body.comment-dialog-open{overflow:hidden}
 <script src="config.js?v=1"></script>
 <script src="date-time.js?v=1"></script>
 <script src="notice-meta.js?v=3"></script>
-<script src="public-data.js?v=2"></script>
+<script src="public-data.js?v=3"></script>
 <script src="read-more.js?v=2"></script>
 <style>.mh-comment-privacy{font-size:.8rem;color:#52645b;line-height:1.6;margin:0}.comment-card,.comment-text{min-width:0;overflow-wrap:anywhere}.comment-reply{border-inline-start:3px solid #91b8a5}.comment-add{min-height:44px}@media(max-width:900px){.notice-search-input,.comment-form .field-input{font-size:16px!important}.ctab,.pill{min-height:44px}.comment-head{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){.notice-item{animation:none!important}}</style></head>
 <body class="mh-public mh-home">
@@ -1183,7 +1183,7 @@ body.comment-dialog-open{overflow:hidden}
   <form id="mhCommentForm" class="comment-form">
     <label>اسم الطالب (الاسم الأول)<input class="field-input" name="studentName" minlength="2" maxlength="60" placeholder="اسم الطالب" required></label>
     <label>الصف والشعبة<select class="field-input" name="studentClass" required><option value="">اختر صف الطالب وشعبته</option><option value="5A">الخامس ١</option><option value="5B">الخامس ٢</option><option value="5C">الخامس ٣</option></select></label>
-    <p class="mh-comment-privacy">التعليق يظهر للزوار؛ اكتفِ بالاسم الأول ولا تكتب درجات أو أرقام هواتف أو معلومات خاصة.</p><label>التعليق<textarea class="field-input" name="parentMessage" maxlength="500" placeholder="اكتب تعليقك أو استفسارك…" required></textarea></label>
+    <p class="mh-comment-privacy">يُراجع التعليق قبل ظهوره للزوار؛ اكتفِ بالاسم الأول ولا تكتب درجات أو أرقام هواتف أو معلومات خاصة.</p><label>التعليق<textarea class="field-input" name="parentMessage" maxlength="500" placeholder="اكتب تعليقك أو استفسارك…" required></textarea></label>
     <small class="comment-note">التعليق علني؛ اكتفِ بالاسم الأول للطالب وصفه وشعبته، ولا تذكر بيانات شخصية أخرى.</small>
     <p id="mhCommentStatus" class="mh-comment-status" role="alert"></p>
     <button class="comment-send" type="submit"><i class="fa fa-paper-plane"></i> إرسال التعليق</button>
@@ -1491,7 +1491,7 @@ async function submitNoticeComment(form){
     d.queries=[comment,...d.queries.filter(q=>String(q.id)!==String(comment.id))];hydrateNoticeComments(d);
     writePublicCache(d);
     try{updateCommentThread(d,noticeId);updateStats(d);}catch{try{renderNotices(d);}catch{}}
-    closeCommentDialog(true);showToast('✅ وصل تعليقك، وسيظهر الرد هنا','ok');
+    closeCommentDialog(true);showToast('✅ وصل تعليقك، وسيظهر بعد مراجعته','ok');
   }catch(e){status.textContent='⚠️ تعذّر تأكيد إرسال التعليق. بقي النص في النافذة؛ حاول مجددًا.';}
   finally{mhCommentSending=false;btn.disabled=false;close.disabled=false;btn.innerHTML='<i class="fa fa-paper-plane"></i> إرسال التعليق';}
 }
